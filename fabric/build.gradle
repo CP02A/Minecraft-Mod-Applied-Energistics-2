@@ -55,13 +55,24 @@ def relocateShimReferences = { String line ->
         return relocated ? 'appeng.shim.' + name.substring('net.'.length()) : name
     }
 }
+// Constructors NeoForge patches into vanilla classes can't be added on Fabric (neither by interface injection nor by
+// mixins): calls to them are rewritten to equivalent static factories of the shim.
+def patchedConstructorRewrites = [
+        // RegistryFriendlyByteBuf(ByteBuf, RegistryAccess, ConnectionType)
+        'RegistryFriendlyByteBuf': 'appeng.shim.neoforged.neoforge.shim.PatchedConstructors.registryFriendlyByteBuf',
+]
+def rewritePatchedConstructors = { String line ->
+    patchedConstructorRewrites.inject(line) { String l, type, factory -> l.contains('new ' + type + '(') ? l.replaceAll(/(?<![\w.])new ${type}\(/, factory + '(') : l }
+}
 // Applied to all the tasks copying AE2's sources (sync*Sources)
 tasks.withType(Sync).configureEach {
     if (name.startsWith('sync') && name.endsWith('Sources')) {
         inputs.property('relocatedShimClasses', shimClasses.sort().join(','))
+        inputs.property('patchedConstructorRewrites', patchedConstructorRewrites.toString())
         exclude(fabricSourceExclusions)
         filesMatching('**/*.java') {
             filter(relocateShimReferences)
+            filter(rewritePatchedConstructors)
         }
     }
 }
