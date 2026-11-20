@@ -14,14 +14,8 @@ def fabricSourceExclusions = [
         // Integrations with other mods (JEI, EMI, REI, Jade, WTHIT, TOP, Curios...): a later phase of the port
         'appeng/integration/**',
         'appeng/client/integrations/**',
-        // GuideME is being ported to Fabric separately. These are all the classes that import guideme.*
-        'appeng/items/tools/GuideItem.java',
-        'appeng/client/AppEngClient.java',
-        'appeng/client/gui/AEBaseScreen.java',
-        'appeng/client/gui/implementations/PriorityScreen.java',
-        'appeng/client/gui/me/common/MEStorageScreen.java',
-        'appeng/client/gui/me/patternaccess/PatternAccessTermScreen.java',
-        'appeng/client/guidebook/**',
+        // GuideME: until its Fabric port is available, the guidebook classes compile against the NeoForge GuideME jar
+        // (compileOnly, see dependencies) so the rest of the client code is not cut off. They fail at runtime until then.
 ]
 // TODO(fabric): AE2 resources that are not packaged on Fabric yet (GuideME services; the guidebook itself, which the
 // NeoForge jar contains as assets/ae2/ae2guide, is not added either)
@@ -136,6 +130,12 @@ dependencies {
         transitive = false
     }
     include("teamreborn:energy:${team_reborn_energy_version}")
+
+    // TODO(fabric): replace with the Fabric GuideME port (org.appliedenergistics:guideme-fabric, implementation +
+    // include) once it is published to mavenLocal. Compile only: AE2 only needs GuideME's API signatures.
+    compileOnly("org.appliedenergistics:guideme:${guideme_version}") {
+        transitive = false
+    }
 }
 
 loom {
