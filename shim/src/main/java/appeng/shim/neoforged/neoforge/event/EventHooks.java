@@ -35,6 +35,11 @@ public class EventHooks {
         return event;
     }
 
+    public static void firePlayerCraftingEvent(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack crafted,
+          net.minecraft.world.Container craftMatrix) {
+        NeoForge.EVENT_BUS.post(new appeng.shim.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent(player, crafted, craftMatrix));
+    }
+
     public static boolean onBlockPlace(@Nullable Entity entity, BlockSnapshot blockSnapshot, Direction direction) {
         BlockState placedAgainst = blockSnapshot.getLevel().getBlockState(blockSnapshot.getPos().relative(direction.getOpposite()));
         BlockEvent.EntityPlaceEvent event = new BlockEvent.EntityPlaceEvent(blockSnapshot, placedAgainst, entity);
