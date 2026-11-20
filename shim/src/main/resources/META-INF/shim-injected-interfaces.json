@@ -2,6 +2,9 @@
   "com/mojang/math/Transformation": [
     "appeng/shim/neoforged/neoforge/common/extensions/ITransformationExtension"
   ],
+  "com/mojang/renderpearl/api/pipeline/RenderPipeline": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IRenderPipelineExtension"
+  ],
   "net/minecraft/client/KeyMapping": [
     "appeng/shim/neoforged/neoforge/shim/extensions/IKeyMappingExtension"
   ],
@@ -32,8 +35,14 @@
   "net/minecraft/client/renderer/SubmitNodeStorage": [
     "appeng/shim/neoforged/neoforge/client/extensions/SubmitNodeStorageExtension"
   ],
+  "net/minecraft/client/renderer/block/FluidModel": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IFluidModelExtension"
+  ],
   "net/minecraft/client/renderer/block/dispatch/BlockStateModel": [
     "appeng/shim/neoforged/neoforge/client/extensions/BlockStateModelExtension"
+  ],
+  "net/minecraft/client/renderer/block/dispatch/BlockStateModelPart": [
+    "appeng/shim/neoforged/neoforge/client/extensions/BlockStateModelPartExtension"
   ],
   "net/minecraft/client/renderer/block/dispatch/ModelState": [
     "appeng/shim/neoforged/neoforge/client/extensions/ModelStateExtension"
@@ -56,11 +65,20 @@
   "net/minecraft/client/resources/model/ModelBaker": [
     "appeng/shim/neoforged/neoforge/client/extensions/ModelBakerExtension"
   ],
+  "net/minecraft/client/resources/model/ModelManager": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IModelManagerExtension"
+  ],
   "net/minecraft/client/resources/model/ResolvedModel": [
     "appeng/shim/neoforged/neoforge/client/extensions/ResolvedModelExtension"
   ],
   "net/minecraft/client/resources/model/UnbakedModel": [
     "appeng/shim/neoforged/neoforge/client/extensions/UnbakedModelExtension"
+  ],
+  "net/minecraft/client/resources/model/geometry/BakedQuad": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IBakedQuadExtension"
+  ],
+  "net/minecraft/client/resources/model/geometry/BakedQuad$MaterialInfo": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IBakedQuadMaterialInfoExtension"
   ],
   "net/minecraft/client/resources/model/geometry/UnbakedGeometry": [
     "appeng/shim/neoforged/neoforge/client/extensions/UnbakedGeometryExtension"

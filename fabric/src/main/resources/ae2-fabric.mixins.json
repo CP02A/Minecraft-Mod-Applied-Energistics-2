@@ -80,9 +80,12 @@
     "hooks.WitherSkullDestroyMixin"
   ],
   "client": [
+    "client.BakedQuadMaterialInfoMixin",
+    "client.BakedQuadMixin",
     "client.BlockColorsMixin",
     "client.BlockStateModelMixin",
     "client.BlockStateModelLoaderMixin",
+    "client.BlockStateModelPartMixin",
     "client.ClientLevelMixin",
     "client.ClientPacketListenerBlockEntityMixin",
     "client.ClientPacketListenerMixin",
@@ -117,6 +120,7 @@
     "client.TextureAtlasMixin",
     "client.UnbakedCuboidGeometryMixin",
     "client.UnbakedModelJsonDeserializerMixin",
+    "client.VertexConsumerMixin",
     "client.FluidRendererOverlayMixin"
   ],
   "injectors": {

@@ -80,7 +80,7 @@ Everything else AE2 listens to is fired (registries, capabilities, payloads, tic
 
 - Data map `data/neoforge/data_maps/villager_profession/raid_hero_gifts.json` — not registered/applied on Fabric.
 - Biome attributes `neoforge:custom_weather_effects|custom_skybox|custom_clouds` in `data/ae2/worldgen/biome/*` — not registered.
-- Model JSON `render_type` (45 uses in `assets/ae2/models`) — probably not handled on Fabric; check.
+- Model JSON `render_type` (45 uses in `assets/ae2/models`) — nothing to do: NeoForge 26.3 no longer reads it either (dead key; since 26.1 the chunk layer comes from the sprite's transparency, `ChunkSectionLayer.byTransparency`, on both loaders).
 - `META-INF/services/appeng.api.integrations.igtooltip.TooltipProvider` points at an excluded integration class — ensure ServiceLoader tolerates it.
 - `c:` tags: spot-check `glass_blocks/cheap`, `relocation_not_supported`, `budding_blocks`, `buds`, `clusters` vs Fabric conventional tags.
 - Already handled: `neoforge:conditions` (`not`, `tag_empty`), `neoforge:difference` ingredient, `neoforge_data.light_emission` in models, access transformer → access widener, `ae2:*` custom blockstate/item models.

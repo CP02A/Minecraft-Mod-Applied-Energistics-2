@@ -34,7 +34,7 @@ import net.minecraft.util.Mth;
 
 import appeng.entity.TinyTNTPrimedEntity;
 
-public class TinyTNTPrimedRenderer extends EntityRenderer<TinyTNTPrimedEntity, TntRenderState> {
+public class TinyTNTPrimedRenderer extends EntityRenderer<TinyTNTPrimedEntity, TinyTNTPrimedRenderer.RenderState> {
     private static final BlockDisplayContext BLOCK_DISPLAY_CONTEXT = BlockDisplayContext.create();
 
     private final BlockModelResolver blockModelResolver;
@@ -45,28 +45,37 @@ public class TinyTNTPrimedRenderer extends EntityRenderer<TinyTNTPrimedEntity, T
         blockModelResolver = context.getBlockModelResolver();
     }
 
-    @Override
-    public TntRenderState createRenderState() {
-        return new TntRenderState();
+    /**
+     * Captures the partial tick itself, since only NeoForge adds it to
+     * {@link net.minecraft.client.renderer.entity.state.EntityRenderState}.
+     */
+    public static class RenderState extends TntRenderState {
+        public float fusePartialTick;
     }
 
     @Override
-    public void extractRenderState(TinyTNTPrimedEntity entity, TntRenderState state, float partialTick) {
+    public RenderState createRenderState() {
+        return new RenderState();
+    }
+
+    @Override
+    public void extractRenderState(TinyTNTPrimedEntity entity, RenderState state, float partialTick) {
         super.extractRenderState(entity, state, partialTick);
         state.fuseRemainingInTicks = entity.getFuse();
+        state.fusePartialTick = partialTick;
         blockModelResolver.update(state.blockState, entity.getBlockState(), BLOCK_DISPLAY_CONTEXT);
 
     }
 
     @Override
-    public void submit(TntRenderState renderState, PoseStack poseStack, SubmitNodeCollector nodes,
+    public void submit(RenderState renderState, PoseStack poseStack, SubmitNodeCollector nodes,
             CameraRenderState cameraRenderState) {
         poseStack.pushPose();
         poseStack.translate(0, 0.5F, 0);
         float f2;
 
-        if (renderState.fuseRemainingInTicks - renderState.partialTick + 1.0F < 10.0F) {
-            f2 = 1.0F - (renderState.fuseRemainingInTicks - renderState.partialTick + 1.0F) / 10.0F;
+        if (renderState.fuseRemainingInTicks - renderState.fusePartialTick + 1.0F < 10.0F) {
+            f2 = 1.0F - (renderState.fuseRemainingInTicks - renderState.fusePartialTick + 1.0F) / 10.0F;
 
             if (f2 < 0.0F) {
                 f2 = 0.0F;
