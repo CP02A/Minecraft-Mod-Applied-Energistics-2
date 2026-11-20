@@ -39,6 +39,8 @@ public final class ClientRegistrationBridge {
         ClientTooltipComponentManager.init();
         // NeoForge consults the manager in ClientTooltipComponent.create(TooltipComponent) for components vanilla doesn't know
         ClientTooltipComponentCallback.EVENT.register(ClientTooltipComponentManager::createClientTooltipComponent);
+
+        ClientCommandBridge.register();
     }
 
     /**
