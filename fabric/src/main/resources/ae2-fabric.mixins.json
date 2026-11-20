@@ -74,6 +74,7 @@
     "hooks.EnderDragonDestroyMixin",
     "hooks.LevelNeighborChangeMixin",
     "hooks.LivingEntityClimbableMixin",
+    "hooks.ServerEntityMixin",
     "hooks.WitherBossDestroyMixin",
     "hooks.WitherSkullDestroyMixin"
   ],
