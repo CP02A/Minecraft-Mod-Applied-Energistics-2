@@ -103,6 +103,17 @@ public interface IBlockExtension {
     }
 
     /**
+     * Return true if the state is able to be replaced with Blocks.AIR in chunk sections that is entirely made of blocks that return true for isEmpty
+     *
+     * @param state The current state
+     * @return True if the block should be allowed to be optimized away into Blocks.AIR
+     * @implNote AE2 shim: not used by the loader's chunk section optimisation, only available to mods
+     */
+    default boolean isEmpty(BlockState state) {
+        return state.is(Blocks.AIR) || state.is(Blocks.CAVE_AIR) || state.is(Blocks.VOID_AIR);
+    }
+
+    /**
      * Determines if this block is can be destroyed by the specified entities normal behavior.
      *
      * @param state The current state

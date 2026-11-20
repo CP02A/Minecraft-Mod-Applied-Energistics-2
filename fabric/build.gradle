@@ -11,9 +11,19 @@ def ae2Src = rootProject.file('src')
 
 // TODO(fabric): AE2 sources that are not compiled on Fabric yet. Re-enable them once their dependencies are ported.
 def fabricSourceExclusions = [
-        // Integrations with other mods (JEI, EMI, REI, Jade, WTHIT, TOP, Curios...): a later phase of the port
-        'appeng/integration/**',
-        'appeng/client/integrations/**',
+        // Integrations with other mods: only the modules that need another mod's API. The mod-neutral parts
+        // (Integrations, abstraction, igtooltip, itemlists, Curios access) are compiled.
+        // TODO(fabric): JEI and Jade (Fabric 26.3 builds exist), REI (also excluded on NeoForge)
+        'appeng/client/integrations/jei/**',
+        'appeng/integration/modules/jade/**',
+        'appeng/integration/modules/rei/**',
+        'appeng/client/integrations/rei/**',
+        // No Fabric 26.3 builds of these mods
+        'appeng/integration/modules/wthit/**',
+        'appeng/integration/modules/theoneprobe/**',
+        'appeng/integration/modules/curios/CuriosEntrypoint.java',
+        'appeng/client/integrations/emi/**',
+        'appeng/client/api/integrations/emi/**',
         // Data generation stays NeoForge only (it runs in the NeoForge dev environment, its output is in
         // src/generated/resources). No other AE2 code references appeng.datagen
         'appeng/datagen/**',
@@ -58,10 +68,13 @@ def relocateShimReferences = { String line ->
     }
 }
 // Constructors NeoForge patches into vanilla classes can't be added on Fabric (neither by interface injection nor by
-// mixins): calls to them are rewritten to equivalent static factories of the shim.
+// mixins): calls to them are rewritten to equivalent static factories of the shim. The same goes for constructors of
+// NeoForge classes that a Fabric library provides with different parameters.
 def patchedConstructorRewrites = [
         // RegistryFriendlyByteBuf(ByteBuf, RegistryAccess, ConnectionType)
         'RegistryFriendlyByteBuf': 'appeng.shim.neoforged.neoforge.shim.PatchedConstructors.registryFriendlyByteBuf',
+        // ConfigurationScreen(ModContainer, Screen): Forge Config API Port's takes the mod id
+        'ConfigurationScreen'    : 'appeng.fabric.shim.client.ConfigScreens.configurationScreen',
 ]
 def rewritePatchedConstructors = { String line ->
     patchedConstructorRewrites.inject(line) { String l, type, factory -> l.contains('new ' + type + '(') ? l.replaceAll(/(?<![\w.])new ${type}\(/, factory + '(') : l }
@@ -129,6 +142,18 @@ def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', Strin
 
 // Repositories come from settings.gradle (dependencyResolutionManagement and Loom's repositories plugin)
 
+def guideMeFabric = configurations.detachedConfiguration(dependencies.create("org.appliedenergistics:guideme-fabric:${guideme_version}") {
+    transitive = false
+})
+def extractGuideMeShim = tasks.register('extractGuideMeShim', Copy) {
+    from({ zipTree(guideMeFabric.singleFile) }) {
+        include('META-INF/jars/guideme-neoforge-shim-*.jar')
+        eachFile { it.path = it.name }
+    }
+    includeEmptyDirs = false
+    into(layout.buildDirectory.dir('guideme-shim'))
+}
+
 dependencies {
     minecraft("com.mojang:minecraft:${minecraft_version}")
     implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
@@ -160,10 +185,20 @@ dependencies {
     }
     include("teamreborn:energy:${team_reborn_energy_version}")
 
+    // APIs of item list mods, for AE2's public integration API (appeng.api.integrations.rei,
+    // appeng.client.api.integrations.jei)
+    compileOnly("mezz.jei:jei-${minecraft_version}-fabric-api:${jei_fabric_version}")
+    compileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_fabric_version}") {
+        transitive = false
+    }
+
     // GuideME's Fabric port (../Minecraft-Mod-GuideME, branch fabric/26.3, published to mavenLocal), nested like the
     // shim. Its own NeoForge shim lives in guideme.shim.*, so it can't clash with AE2's.
     implementation("org.appliedenergistics:guideme-fabric:${guideme_version}")
     include("org.appliedenergistics:guideme-fabric:${guideme_version}")
+    // GuideME's API mentions its own shim's types (e.g. RenderContext#renderFluid(FluidStack, ...)), which javac needs
+    // to see for overload resolution. That shim is only nested in the guideme-fabric jar, so extract it for compiling.
+    compileOnly(files(extractGuideMeShim.map { fileTree(it.destinationDir) }) { builtBy(extractGuideMeShim) })
 }
 
 loom {

@@ -11,7 +11,7 @@ under META-INF/jars/, and reports (exit code 1):
                ae2_shim namespace instead
 - mixin:       a mixin config, refmap, access widener or class tweaker of a AE2-owned jar without a AE2-specific name, or a mixin config
                whose package is outside AE2's packages
-- service:     a META-INF/services file of a AE2-owned jar for an interface outside AE2's packages
+- service:     a META-INF/services file of a AE2-owned jar for an interface outside AE2's packages (and FOREIGN_SERVICE_PREFIXES)
 - entrypoint:  a fabric.mod.json entrypoint key of a AE2-owned jar that is neither AE2-specific nor in FOREIGN_ENTRYPOINTS
 A jar is AE2-owned if the id in its fabric.mod.json starts with "ae2" (ae2, ae2_shim).
 
@@ -42,7 +42,14 @@ THIRD_PARTY_MOD_IDS = {
     'forgeconfigapiport',
     # Team Reborn Energy: the de facto Fabric energy API, used for energy interop with other mods. A real Fabric mod, deduped like the above
     'team_reborn_energy',
+    # GuideME (its Fabric port): the guidebook library AE2 depends on, as on NeoForge. Its own NeoForge shim lives in guideme.shim.* with the
+    # guideme_shim mod id, so it can't clash with AE2's shim. A real Fabric mod, deduped like the above
+    'guideme',
 }
+# Service interfaces (dotted name prefixes) of other mods that AE2-owned jars may implement: the extension points of a library mod AE2 builds on
+FOREIGN_SERVICE_PREFIXES = [
+    'guideme.',  # GuideME's extension points (guidebook tag compilers, recipe type mappings...)
+]
 # Entrypoint keys defined by Fabric or other mods that AE2-owned jars may use (keys starting with OWNED_MOD_ID_PREFIX are always allowed)
 FOREIGN_ENTRYPOINTS = {
     'main', 'client', 'server', 'preLaunch',  # Fabric Loader
@@ -110,7 +117,8 @@ class Checker:
                     # Report folders (data/<namespace>/neoforge/<registry>/) rather than every file
                     self.report('data', location, '/'.join(parts[:4]) + ('/' if len(parts) > 4 else ''))
             elif name.startswith('META-INF/services/') and not name.endswith('/'):
-                if not name[len('META-INF/services/'):].startswith(OWNED_PACKAGE_PREFIX + '.'):
+                service = name[len('META-INF/services/'):]
+                if not service.startswith(OWNED_PACKAGE_PREFIX + '.') and not any(service.startswith(p) for p in FOREIGN_SERVICE_PREFIXES):
                     self.report('service', location, name)
             elif '/' not in name and (name.endswith(('.mixins.json', '.accesswidener', '.classtweaker')) or 'refmap' in name):
                 if not name.startswith(OWNED_FILE_PREFIX):

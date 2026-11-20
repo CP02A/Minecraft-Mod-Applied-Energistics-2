@@ -72,6 +72,15 @@ public interface IBlockStateExtension {
     }
 
     /**
+     * Return true if the state is able to be replaced with Blocks.AIR in chunk sections that is entirely made of blocks that return true for isEmpty
+     *
+     * @return True if the block should be allowed to be optimized away into Blocks.AIR
+     */
+    default boolean isEmpty() {
+        return self().getBlock().isEmpty(self());
+    }
+
+    /**
      * Determines if this block is can be destroyed by the specified entities normal behavior.
      *
      * @param level The current level
