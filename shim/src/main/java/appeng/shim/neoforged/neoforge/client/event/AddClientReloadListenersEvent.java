@@ -5,8 +5,10 @@
 
 package appeng.shim.neoforged.neoforge.client.event;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
@@ -17,7 +19,7 @@ import appeng.shim.neoforged.fml.event.IModBusEvent;
  * Fired to register client side reload listeners.
  *
  * <p>AE2 shim: Fired once by the loader during initialization; the listeners are then registered with the loader's resource reload system.
- * Dependency ordering between listeners is not supported.
+ * Dependencies between listeners are passed on to the loader's resource reload system (see {@link #getDependencies()}).
  */
 public class AddClientReloadListenersEvent extends Event implements IModBusEvent {
 
@@ -33,10 +35,23 @@ public class AddClientReloadListenersEvent extends Event implements IModBusEvent
         this.listeners.put(key, listener);
     }
 
+    private final List<Map.Entry<Identifier, Identifier>> dependencies = new ArrayList<>();
+
     /**
-     * AE2 shim: Dependencies between listeners are ignored.
+     * Adds a new dependency entry, such that {@code first} must run before {@code second}.
+     *
+     * <p>AE2 shim: Recorded and applied by the loader (Fabric's listener ordering). Vanilla listener keys are in
+     * {@link appeng.shim.neoforged.neoforge.client.resources.VanillaClientListeners}.
      */
     public void addDependency(Identifier first, Identifier second) {
+        this.dependencies.add(Map.entry(first, second));
+    }
+
+    /**
+     * @apiNote AE2 shim: Used by the loader to order the listeners; each entry's key must run before its value.
+     */
+    public List<Map.Entry<Identifier, Identifier>> getDependencies() {
+        return Collections.unmodifiableList(this.dependencies);
     }
 
     /**
