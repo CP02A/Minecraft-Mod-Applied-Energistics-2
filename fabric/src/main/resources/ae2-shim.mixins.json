@@ -37,6 +37,7 @@
     "ItemStackShimMixin",
     "TooltipFlagShimMixin",
     "BlocksAttacksShimMixin",
+    "CustomDataShimMixin",
     "ItemContainerContentsShimMixin",
     "IngredientShimMixin",
     "RecipeManagerShimMixin",

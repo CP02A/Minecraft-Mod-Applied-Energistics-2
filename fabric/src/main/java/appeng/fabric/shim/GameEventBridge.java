@@ -117,6 +117,7 @@ public final class GameEventBridge {
         UseBlockCallback.EVENT.register(GameEventBridge::onUseBlock);
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
               !NeoForge.EVENT_BUS.post(new BreakBlockEvent(level, pos, state, player)).isCanceled());
+        LeftClickBlockBridge.register();
     }
 
     /**

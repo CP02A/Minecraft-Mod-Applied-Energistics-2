@@ -6,6 +6,8 @@
 package appeng.shim.neoforged.neoforge.common;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.Holder;
@@ -36,6 +38,7 @@ import net.minecraft.world.level.block.GameMasterBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import appeng.shim.neoforged.neoforge.common.damagesource.DamageContainer;
 import appeng.shim.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
+import appeng.shim.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import appeng.shim.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import org.jspecify.annotations.Nullable;
 
@@ -53,6 +56,16 @@ public class CommonHooks {
     @Nullable
     public static Player getCraftingPlayer() {
         return craftingPlayer.get();
+    }
+
+    /**
+     * AE2 shim: only called by mods; the loader doesn't fire {@link PlayerInteractEvent.LeftClickBlock} for vanilla's block breaking on the server
+     * (Fabric mods use {@code AttackBlockCallback} instead).
+     */
+    public static PlayerInteractEvent.LeftClickBlock onLeftClickBlock(Player player, BlockPos pos, Direction face, ServerboundPlayerActionPacket.Action action) {
+        PlayerInteractEvent.LeftClickBlock evt = new PlayerInteractEvent.LeftClickBlock(player, pos, face, PlayerInteractEvent.LeftClickBlock.Action.convert(action));
+        NeoForge.EVENT_BUS.post(evt);
+        return evt;
     }
 
     public static BreakBlockEvent fireBlockBreak(Level level, GameType gameType, Player player, BlockPos pos, BlockState state) {

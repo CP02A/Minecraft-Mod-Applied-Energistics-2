@@ -50,10 +50,36 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * AE2 shim: Subset of NeoForge's {@code IBlockStateExtension} containing the methods used by the shared code.
+ * <p>
+ * NeoForge's {@code getAppearance(BlockAndLightGetter, BlockPos, Direction, BlockState, BlockPos)} is provided by Fabric API's {@code FabricBlockState}
+ * (same signature, delegates to {@code Block#getAppearance}), see {@link IBlockExtension}.
  */
 public interface IBlockStateExtension {
     private BlockState self() {
         return (BlockState) this;
+    }
+
+    /**
+     * Checks if a player or entity can use this block to 'climb' like a ladder.
+     *
+     * @param level  The current level
+     * @param pos    Block position in level
+     * @param entity The entity trying to use the ladder, CAN be null.
+     * @return True if the block should act like a ladder
+     */
+    default boolean isLadder(LevelReader level, BlockPos pos, LivingEntity entity) {
+        return self().getBlock().isLadder(self(), level, pos, entity);
+    }
+
+    /**
+     * Determines if this block is can be destroyed by the specified entities normal behavior.
+     *
+     * @param level The current level
+     * @param pos   Block position in level
+     * @return True to allow the ender dragon to destroy this block
+     */
+    default boolean canEntityDestroy(BlockGetter level, BlockPos pos, Entity entity) {
+        return self().getBlock().canEntityDestroy(self(), level, pos, entity);
     }
 
     /// Called when fire is updating, checks if a block face can catch fire.

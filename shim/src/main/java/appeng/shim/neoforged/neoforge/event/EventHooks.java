@@ -6,6 +6,7 @@
 package appeng.shim.neoforged.neoforge.event;
 
 import java.util.EnumSet;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
@@ -52,6 +53,13 @@ public class EventHooks {
 
     public static boolean onExplosionStart(Level level, ServerExplosion explosion) {
         return NeoForge.EVENT_BUS.post(new ExplosionEvent.Start(level, explosion)).isCanceled();
+    }
+
+    /**
+     * AE2 shim: only called by mods; the loader doesn't fire {@link ExplosionEvent.Detonate} for vanilla explosions.
+     */
+    public static void onExplosionDetonate(Level level, ServerExplosion explosion, List<Entity> entities, List<BlockPos> blocks) {
+        NeoForge.EVENT_BUS.post(new ExplosionEvent.Detonate(level, explosion, entities, blocks));
     }
 
     public static boolean onEntityStruckByLightning(Entity entity, LightningBolt bolt) {

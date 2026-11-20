@@ -60,6 +60,7 @@ public final class ClientGameEventBridge {
               NeoForge.EVENT_BUS.post(new RecipesReceivedEvent(payload.recipeTypes(), RecipeContentSync.createClientMap(payload.recipes()))));
 
         ClientPlayNetworking.registerGlobalReceiver(AdvancedMenuOpening.Payload.TYPE, (payload, context) -> openMenuScreen(payload, context.client()));
+        AdvancedAddEntityClient.register();
 
         LevelRenderEvents.BEFORE_GIZMOS.register(context -> NeoForge.EVENT_BUS.post(new SubmitCustomGeometryEvent(context.levelState(),
               context.submitNodeCollector(), context.poseStack(), List.of())));

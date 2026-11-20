@@ -206,6 +206,9 @@
       "net/minecraft/world/item/component/BlocksAttacks": [
         "appeng/shim/neoforged/neoforge/shim/extensions/IBlocksAttacksExtension"
       ],
+      "net/minecraft/world/item/component/CustomData": [
+        "appeng/shim/neoforged/neoforge/shim/extensions/ICustomDataExtension"
+      ],
       "net/minecraft/world/item/component/ItemContainerContents": [
         "appeng/shim/neoforged/neoforge/shim/extensions/IItemContainerContentsExtension"
       ],

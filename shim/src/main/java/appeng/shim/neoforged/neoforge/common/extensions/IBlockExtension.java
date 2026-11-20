@@ -77,10 +77,49 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * AE2 shim: Subset of NeoForge's {@code IBlockExtension} containing the methods used by the shared code.
+ * <p>
+ * NeoForge's {@code getAppearance(BlockState, BlockAndLightGetter, BlockPos, Direction, BlockState, BlockPos)} is deliberately not declared here: Fabric API's
+ * {@code FabricBlock} (injected into {@link Block}) declares it with the exact same signature and semantics, so AE2's overrides implement Fabric's method and
+ * other Fabric mods (connected textures, ...) see AE2's facades. Declaring it here as well would give {@link Block} two unrelated default methods.
  */
 public interface IBlockExtension {
     private Block self() {
         return (Block) this;
+    }
+
+    /**
+     * Checks if a player or entity can use this block to 'climb' like a ladder.
+     *
+     * @param state  The current state
+     * @param level  The current level
+     * @param pos    Block position in level
+     * @param entity The entity trying to use the ladder, CAN be null.
+     * @return True if the block should act like a ladder
+     * @implNote AE2 shim: called by the loader from {@code LivingEntity#onClimbable} in addition to vanilla's checks (a block can add climbing, not
+     *           remove vanilla's)
+     */
+    default boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
+        return state.is(BlockTags.CLIMBABLE);
+    }
+
+    /**
+     * Determines if this block is can be destroyed by the specified entities normal behavior.
+     *
+     * @param state The current state
+     * @param level The current level
+     * @param pos   Block position in level
+     * @return True to allow the ender dragon to destroy this block
+     * @implNote AE2 shim: called by the loader for the ender dragon, the wither and wither skulls
+     */
+    default boolean canEntityDestroy(BlockState state, BlockGetter level, BlockPos pos, Entity entity) {
+        if (entity instanceof EnderDragon) {
+            return !this.self().defaultBlockState().is(BlockTags.DRAGON_IMMUNE);
+        } else if ((entity instanceof WitherBoss) ||
+                (entity instanceof WitherSkull)) {
+                    return state.isAir() || WitherBoss.canDestroy(state);
+                }
+
+        return true;
     }
 
     /**
@@ -138,6 +177,7 @@ public interface IBlockExtension {
      *
      * @param state The state of this block
      * @return the PushReaction of this state or {@code null} if the one passed into the block properties should be used
+     * @implNote AE2 shim: called by the loader from {@link BlockState#getPistonPushReaction()}
      */
     @Nullable
     default PushReaction getPistonPushReaction(BlockState state) {
@@ -335,6 +375,8 @@ public interface IBlockExtension {
      * @param level    The level
      * @param pos      Block position in level
      * @param neighbor Block position of neighbor
+     * @implNote AE2 shim: called by the loader from {@link Level#updateNeighbourForOutputSignal} (all six neighbors) and
+     *           {@link Level#removeBlockEntity}, like NeoForge
      */
     default void onNeighborChange(BlockState state, LevelReader level, BlockPos pos, BlockPos neighbor) {}
 

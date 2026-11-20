@@ -173,6 +173,7 @@ public final class ShimModLoader {
         DataMapLoader.register();
         RecipeContentSync.register();
         AdvancedMenuOpening.register();
+        AdvancedAddEntity.register();
 
         ModLoader.postEvent(new RegisterPayloadHandlersEvent());
         FabricNetworkBackend.registerConfigurationTasks();
