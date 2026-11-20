@@ -29,6 +29,8 @@ plugins {
 apply plugin: ProjectDefaultsPlugin
 apply plugin: CrowdinPlugin
 apply plugin: JmhPlugin
+// buildFabric, buildForge, nonUiTest, uiTest (docs/fabric-port.md)
+apply from: 'gradle/standard-commands.gradle'
 
 base {
     archivesName = "appliedenergistics2"

@@ -1,0 +1,33 @@
+// Standard commands, the same in all of the multiloader ports (see docs/fabric-port.md). Applied to the root project.
+
+// The release NeoForge jar (the root project's jar) in build/dist/neoforge
+def copyNeoForgeReleaseJars = tasks.register('copyNeoForgeReleaseJars', Sync) {
+    description = 'Copies the release NeoForge jar to build/dist/neoforge'
+    from(tasks.named('jar'))
+    into(layout.buildDirectory.dir('dist/neoforge'))
+}
+
+tasks.register('buildForge') {
+    group = 'standard'
+    description = 'Builds the release NeoForge jar into build/dist/neoforge'
+    dependsOn(copyNeoForgeReleaseJars)
+}
+
+tasks.register('buildFabric') {
+    group = 'standard'
+    description = 'Builds the release Fabric jar into build/dist/fabric'
+    dependsOn(':fabric:copyReleaseJars')
+}
+
+// TODO(fabric): add the Fabric game test server (and other window-less tests) once the Fabric build compiles
+tasks.register('nonUiTest') {
+    group = 'standard'
+    description = 'Runs all tests that need no window: unit tests, verification checks (incl. the Fabric isolation checks) and the NeoForge game test server (JUnit XML in */build/test-results)'
+    dependsOn(':check', ':shim:check', ':fabric:check', ':runGametest')
+}
+
+// TODO(fabric): add the Fabric client game tests once they exist
+tasks.register('uiTest') {
+    group = 'standard'
+    description = 'Runs all client game tests (UI tests). There are none yet'
+}
