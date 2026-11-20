@@ -1,5 +1,7 @@
 package appeng.fabric.shim.transfer;
 
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.transfer.v1.storage.SlottedStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
@@ -11,7 +13,8 @@ import appeng.shim.neoforged.neoforge.transfer.transaction.TransactionContext;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Exposes a Fabric storage as a NeoForge resource handler. Storages that aren't slotted are exposed as a single slot handler.
+ * Exposes a Fabric storage as a NeoForge resource handler. The indices of storages that aren't slotted are their non-empty views (as of the
+ * last call to {@link #size()}); index based insertions and extractions of such storages go to the whole storage.
  */
 public class FabricStorageResourceHandler<R extends Resource, V extends TransferVariant<?>> implements ResourceHandler<R> {
 
@@ -31,20 +34,41 @@ public class FabricStorageResourceHandler<R extends Resource, V extends Transfer
         return (net.fabricmc.fabric.api.transfer.v1.transaction.TransactionContext) ((appeng.shim.neoforged.neoforge.transfer.transaction.Transaction) transaction).nativeHandle();
     }
 
+    /**
+     * The non-empty views of a storage that isn't slotted, captured by {@link #size()} so that callers iterating over the indices (such as AE2's
+     * storage bus listing the contents) see every resource of the storage rather than only the first one.
+     */
+    @Nullable
+    private List<StorageView<V>> views;
+
+    private List<StorageView<V>> views(boolean refresh) {
+        List<StorageView<V>> views = this.views;
+        if (views == null || refresh) {
+            views = new ArrayList<>();
+            for (StorageView<V> view : storage.nonEmptyViews()) {
+                views.add(view);
+            }
+            this.views = views;
+        }
+        return views;
+    }
+
     @Nullable
     private StorageView<V> view(int index) {
         if (storage instanceof SlottedStorage<V> slotted) {
             return index < slotted.getSlotCount() ? slotted.getSlot(index) : null;
         }
-        for (StorageView<V> view : storage.nonEmptyViews()) {
-            return view;
-        }
-        return null;
+        List<StorageView<V>> views = views(false);
+        return index < views.size() ? views.get(index) : null;
     }
 
     @Override
     public int size() {
-        return storage instanceof SlottedStorage<V> slotted ? slotted.getSlotCount() : 1;
+        if (storage instanceof SlottedStorage<V> slotted) {
+            return slotted.getSlotCount();
+        }
+        //Report at least one index, like an empty single slot storage
+        return Math.max(1, views(true).size());
     }
 
     @Override

@@ -16,6 +16,7 @@
     "DataComponentMap_BuilderShimMixin",
     "DataComponentPatchShimMixin",
     "ServerConfigurationPacketListenerShimMixin",
+    "ServerLevelShimMixin",
     "WeightedList_BuilderShimMixin",
     "MenuProviderShimMixin",
     "EntityShimMixin",

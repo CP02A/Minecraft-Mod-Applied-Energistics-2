@@ -97,3 +97,62 @@ Everything else AE2 listens to is fired (registries, capabilities, payloads, tic
 | F | Client events & spatial storage environment | missing client events + firing, `Custom*Renderer`, `NeoForgeEnvironmentAttributes`, `ExtractLevelRenderStateEvent`, `DeferredWorkQueue`/`ModWorkManager`/`dispatchParallelEvent`, `addHitEffects`/`addDestroyEffects`, `getRenderBoundingBox`, `InputEvent.Key`, client LeftClickBlock |
 
 Overlap rules: E owns `IBlockExtension.java`/`IBlockStateExtension.java` (D only consumes `getAppearance`); C owns `RegisterClientPayloadHandlersEvent` (F only fires client registration events generally); A owns `fabric/build.gradle` exclusions.
+
+## Transfer test matrix
+
+How AE2 interoperates on Fabric (area B). AE2's code keeps using NeoForge's `Capabilities.{Item,Fluid,Energy}.{BLOCK,ITEM}`
+with `ResourceHandler`/`EnergyHandler`/`ItemAccess`; `fabric/.../shim/transfer/CapabilityBridge` connects them to the
+standard Fabric APIs (isolation rule 6):
+
+- AE2 -> Fabric: every `ae2` block/item with a provider of the NeoForge capability is registered with `ItemStorage.SIDED`,
+  `FluidStorage.SIDED`, `EnergyStorage.SIDED` (Team Reborn Energy) and `ItemStorage.ITEM`/`FluidStorage.ITEM`/`EnergyStorage.ITEM`
+  (`ResourceHandlerStorage`, `EnergyHandlerStorage`, `ItemAccessContext`).
+- Fabric -> AE2: blocks/items **without any** shim provider of the capability fall back to the Fabric lookups
+  (`FabricStorageResourceHandler`, `StorageEnergyHandler`, `ContextItemAccess`). Vanilla chests, barrels, hoppers, furnaces,
+  shulker boxes, composters, bundles and buckets use the shim's NeoForge providers (`CapabilityHooks`), not Fabric's
+  `InventoryStorage`; everything else vanilla (cauldrons, potions...) and every other mod goes through Fabric.
+- Units: items 1:1; fluids 1 mB = 81 droplets (`FluidConstants.BUCKET / 1000`). AE2 only moves whole mB: Fabric amounts are
+  floored, a partial-mB remainder in a Fabric tank is invisible to AE2, and containers with fixed non-mB amounts (glass
+  bottles, 27000 droplets) can be neither filled nor drained by AE2. Energy 1 FE = 1 E (Team Reborn); AE2's `PowerUnit.FE`
+  ratio applies on top; amounts are saturated to `int` per operation.
+- Transactions: the shim's `Transaction` wraps Fabric's native transaction, so AE2's `SnapshotJournal`s
+  (`InternalInventoryResourceHandler`, `InsertionOnlyResourceHandlerWithJournal`, `GenericStackInv`...) take part in Fabric
+  transactions opened by other mods, and AE2's `Transaction.openRoot()` throws if a Fabric transaction is already open on the
+  thread (same rule as NeoForge).
+- Invalidation: `BlockCapabilityCache`s (storage/import/export buses, P2P outputs, pattern provider targets) are invalidated
+  on block entity placement/removal (`BlockEntityMixin`), chunk load/unload and, Fabric only, whenever a block is replaced by
+  another block (`LevelChunkCapabilityMixin`), since Fabric mods never call `invalidateCapabilities`.
+- Non-slotted Fabric storages (`CombinedStorage`, drawer/barrel controllers) are exposed with one index per non-empty view,
+  captured on `size()`; index based insert/extract on them goes to the whole storage.
+- AE2's own block capabilities (`AECapabilities.ME_STORAGE`, `CRAFTING_MACHINE`, `GENERIC_INTERNAL_INV`,
+  `IN_WORLD_GRID_NODE_HOST`, `CRANKABLE`) are shim-only: they work between AE2 blocks (and Fabric addons compiled against
+  the shim), but are not exposed through a Fabric API lookup. Proxyable/non-proxyable marks are metadata only, as on NeoForge.
+
+Fabric game tests (later phase). "Fabric test block/item" means a test-only block/item implementing the Fabric API directly
+(`SingleVariantStorage`/`SimpleEnergyStorage`/`InventoryStorage` of a test block entity, a `CombinedStorage`, test items with
+`FluidStorage.ITEM`/`EnergyStorage.ITEM`, e.g. `FullItemFluidStorage`/`SimpleEnergyItem`), so that the bridge is exercised
+rather than the shim's vanilla providers. Run each row with a committed and an aborted (simulated) outer transaction where it
+applies. AE2's existing NeoForge `@TestPlot`s that should also pass on Fabric are given in brackets.
+
+| # | Setup | Direction | Expected |
+|---|---|---|---|
+| T1 | ME interface (block and part) stocking 64 iron ingots; Fabric extractor using `ItemStorage.SIDED` on it | Fabric -> AE2 | `StorageUtil.move` takes the ingots; aborted transaction leaves the interface unchanged; interface restocks [`interface_part_caps`, `interface_slot_filtering`] |
+| T2 | ME interface configured for iron and water | Fabric inserts via `ItemStorage.SIDED`/`FluidStorage.SIDED` | Items accepted only in configured slots; 81000 droplets accepted as 1000 mB, 40 droplets returns 0, 81040 returns 81000 |
+| T3 | Storage bus on a vanilla chest and a double chest | AE2 -> vanilla (shim provider) | Contents listed, insert/extract round trip [`double_chest_storage_bus`, `export_from_storagebus`, `import_into_storagebus`] |
+| T4 | Storage bus on a Fabric test block with a slotted `InventoryStorage`, and on one with a non-slotted `CombinedStorage` of 3 single slots holding different items | AE2 -> Fabric | All 3 items listed (regression test for the non-slotted fix); extract by key works; "extractable only" hides a slot whose `extract` returns 0 |
+| T5 | Storage bus on a Fabric tank holding 1000 mB + 40 droplets | AE2 -> Fabric | Network shows 1000 mB; extracting 1000 mB leaves 40 droplets; inserting near capacity moves whole mB only |
+| T6 | Storage bus on a water cauldron (Fabric `CauldronStorage` via the fallback); then break it and place an empty cauldron | AE2 -> Fabric | 1000 mB water listed and extractable; after the replacement the bus re-queries (invalidation mixin) [`import_from_cauldron`] |
+| T7 | Storage bus facing a Fabric storage block without block entity, replaced by another such block | invalidation | Bus contents update right after the block change (`LevelChunkCapabilityMixin` fires the `registerCapabilityListener` listener) |
+| T8 | Import and export bus (items and fluids) on a Fabric test inventory/tank | AE2 -> Fabric | Import pulls into the network, export pushes the configured key [`import_and_export_in_one_tick`, `export_bus_dupe_regression`, `import_on_pulse_transactioncrash`] |
+| T9 | Item P2P: Fabric extractor inserts into the input, output faces a Fabric inventory | Fabric -> AE2 -> Fabric | Items pass in one transaction; aborted transaction leaves both ends unchanged [`p2p_items`, `p2p_recursive_item`] |
+| T10 | Fluid P2P: input fed through `FluidStorage.SIDED`, output on a Fabric tank and on a cauldron | Fabric -> AE2 -> Fabric | Whole-mB transfer as in T2; cauldron fills with exactly 1000 mB [`p2p_fluids`] |
+| T11 | FE P2P: Team Reborn `SimpleEnergyStorage` pushes into the input, output on a TR consumer | Fabric -> AE2 -> Fabric | Energy arrives 1:1; `EnergyStorage.SIDED.find` on the tunnel is non-null only on its side [`p2p_energy`] |
+| T12 | Energy acceptor (block and part), controller, inscriber, charger, growth accelerator fed by a TR storage | Fabric -> AE2 | Insert of N E stores N FE converted to AE; `insert(Long.MAX_VALUE)` doesn't overflow [`ExternalEnergyTestPlots` `fe_*`, with the debug generator replaced by a TR storage] |
+| T13 | Energy acceptor next to a TR consumer pulling energy | AE2 -> Fabric | `EnergyStorage.SIDED` of the acceptor extracts 0 (AE2 never exports power) |
+| T14 | Wireless terminal / portable cell in a player slot (`ContainerItemContext.ofPlayerSlot`), stack size 1 and 2 | Fabric charger -> AE2 item | `EnergyStorage.ITEM.find` non-null; insert charges the stack in place (slot exchanged), each item of a stack of 2; aborted transaction leaves it uncharged |
+| T15 | AE2 charger holding a Fabric test item with only `EnergyStorage.ITEM` | AE2 -> Fabric item | Not charged (AE2 only charges `IAEItemPowerStorage`, as on NeoForge) |
+| T16 | Fluid terminal / interface fill and drain with a Fabric test fluid container item (1 bucket) and a water bottle | AE2 -> Fabric item | Test item: 1000 mB moves both ways, carried stack exchanged through `ContextItemAccess`/`ItemAccessContext`. Water bottle: nothing moves and nothing is lost (27000 droplets isn't whole mB) |
+| T17 | P2P attunement with a Fabric tank item (`FluidStorage.ITEM`) and a TR battery item (`EnergyStorage.ITEM`) | AE2 -> Fabric item | Tunnel attunes to fluid P2P / FE P2P (`InitP2PAttunements` via the item fallback) |
+| T18 | Pattern provider pushing to a Fabric test machine (`InventoryStorage`), blocking mode on | AE2 -> Fabric | Inputs pushed, blocking mode waits while the machine holds them; pattern access terminal groups the machine [`PatternProviderPlots`] |
+| T19 | Pattern provider -> molecular assembler; interface <- storage bus of another network; crank on a charger | AE2 <-> AE2 (shim-only caps) | `CRAFTING_MACHINE`, `ME_STORAGE`, `GENERIC_INTERNAL_INV`, `CRANKABLE`, `IN_WORLD_GRID_NODE_HOST` resolve [`interface_to_interface_different_networks`, `AutoCraftingTestPlots`] |
+| T20 | Test opens a Fabric transaction, inserts into an ME interface through `ItemStorage.SIDED`, aborts a nested transaction, then commits the outer one | transaction nesting | AE2's journals revert with the nested abort, apply with the outer commit, root-commit callbacks (`sendChangeNotification`) fire once after the outer commit [`InternalInventoryTransactionTestPlots`] |

@@ -21,6 +21,7 @@
     "hooks.ItemStackMixin",
     "hooks.ItemStackTooltipMixin",
     "hooks.LeashableMixin",
+    "hooks.LevelChunkCapabilityMixin",
     "hooks.LevelChunkMixin",
     "hooks.LevelMixin",
     "hooks.LivingEntityMixin",
