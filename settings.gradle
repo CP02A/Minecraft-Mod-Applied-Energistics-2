@@ -133,3 +133,4 @@ rootProject.name = 'ae2';
 // Fabric port (docs/fabric-port.md): the root project stays the NeoForge build. :shim implements the NeoForge APIs AE2
 // uses on Fabric, :fabric compiles AE2's sources against it
 include 'shim'
+include 'fabric'

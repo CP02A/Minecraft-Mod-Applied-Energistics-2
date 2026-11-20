@@ -1,0 +1,282 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'net.fabricmc.fabric-loom'
+}
+
+// Fabric version of AE2 (see docs/fabric-port.md). AE2's sources (root project, written against NeoForge's API) are
+// copied into this project's build directory and compiled against :shim, the Fabric implementation of the NeoForge
+// APIs AE2 uses. The root project stays the unchanged NeoForge build.
+def ae2Src = rootProject.file('src')
+
+// TODO(fabric): AE2 sources that are not compiled on Fabric yet. Re-enable them once their dependencies are ported.
+def fabricSourceExclusions = [
+        // Integrations with other mods (JEI, EMI, REI, Jade, WTHIT, TOP, Curios...): a later phase of the port
+        'appeng/integration/**',
+        'appeng/client/integrations/**',
+        // GuideME is being ported to Fabric separately. These are all the classes that import guideme.*
+        'appeng/items/tools/GuideItem.java',
+        'appeng/client/AppEngClient.java',
+        'appeng/client/gui/AEBaseScreen.java',
+        'appeng/client/gui/implementations/PriorityScreen.java',
+        'appeng/client/gui/me/common/MEStorageScreen.java',
+        'appeng/client/gui/me/patternaccess/PatternAccessTermScreen.java',
+        'appeng/client/guidebook/**',
+]
+// TODO(fabric): AE2 resources that are not packaged on Fabric yet (GuideME services; the guidebook itself, which the
+// NeoForge jar contains as assets/ae2/ae2guide, is not added either)
+def fabricResourceExclusions = [
+        'META-INF/services/guideme.**',
+        // NeoForge only
+        'META-INF/accesstransformer.cfg',
+        '.cache/**',
+]
+
+// The shim's classes live in appeng.shim.neoforged.* rather than NeoForge's net.neoforged.* packages, and its
+// libraries (NeoForge's event bus, typetools, maven-artifact) are relocated into it (see shim/build.gradle), so no
+// other mod's NeoForge shim or NeoForge classes can clash with it. AE2's sources are written against the real
+// packages, so the copies compiled here get their references to the shim's classes rewritten. Only the classes the
+// shim provides are rewritten: other net.neoforged classes keep their names (e.g. NeoForge's config API, which Forge
+// Config API Port provides), and references to NeoForge classes the shim lacks fail to compile.
+def shimSourceRoot = rootProject.file('shim/src/main/java/appeng/shim/neoforged')
+def shimClasses = fileTree(shimSourceRoot) {
+    include('**/*.java')
+    exclude('**/package-info.java')
+}.files.collect { 'net.neoforged.' + shimSourceRoot.toPath().relativize(it.toPath()).toString().replace(File.separator, '.').replaceAll(/\.java$/, '') } as Set
+def shimPackages = shimClasses.collect { it.substring(0, it.lastIndexOf('.')) } as Set
+def relocateShimReferences = { String line ->
+    if (!line.contains('net.neoforged') && !line.contains('org.apache.maven')) {
+        return line
+    }
+    line = line.replaceAll(/(?<![\w.])org\.apache\.maven\./, 'appeng.shim.lib.maven.')
+    return line.replaceAll(/(?<![\w.])net\.neoforged(?:\.(?:\w+|\*))+(?=(\.@)?)/) { List<String> match ->
+        String name = match[0]
+        List<String> segments = name.split(/\./) as List
+        boolean relocated = name.startsWith('net.neoforged.bus.') || (2..<segments.size()).any { shimClasses.contains(segments.subList(0, it + 1).join('.')) }
+        if (!relocated) {
+            // Wildcard imports and package qualified annotated types (pkg.@Nullable Type)
+            String pkg = segments.last() == '*' ? segments.subList(0, segments.size() - 1).join('.') : match[1] == null ? null : name
+            relocated = pkg != null && shimPackages.contains(pkg)
+        }
+        return relocated ? 'appeng.shim.' + name.substring('net.'.length()) : name
+    }
+}
+// Applied to all the tasks copying AE2's sources (sync*Sources)
+tasks.withType(Sync).configureEach {
+    if (name.startsWith('sync') && name.endsWith('Sources')) {
+        inputs.property('relocatedShimClasses', shimClasses.sort().join(','))
+        exclude(fabricSourceExclusions)
+        filesMatching('**/*.java') {
+            filter(relocateShimReferences)
+        }
+    }
+}
+
+// AE2's sources are copied into the build directory instead of being added as source directories, as IntelliJ doesn't
+// allow the same directory to be a content root of both the root (NeoForge) and the :fabric modules. AE2's main and
+// client source sets are both compiled into the main source set here (one Fabric mod, like the NeoForge jar).
+def syncMainSources = tasks.register('syncMainSources', Sync) {
+    from(new File(ae2Src, 'main/java'))
+    into(layout.buildDirectory.dir('generated/ae2MainSources'))
+}
+def syncClientSources = tasks.register('syncClientSources', Sync) {
+    from(new File(ae2Src, 'client/java'))
+    into(layout.buildDirectory.dir('generated/ae2ClientSources'))
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir(syncMainSources)
+            srcDir(syncClientSources)
+        }
+    }
+}
+
+group = 'ae2'
+version = rootProject.version
+base.archivesName = 'appliedenergistics2-fabric'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of("${java_version}")
+    withSourcesJar()
+}
+
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+
+// Repositories come from settings.gradle (dependencyResolutionManagement and Loom's repositories plugin)
+
+dependencies {
+    minecraft("com.mojang:minecraft:${minecraft_version}")
+    implementation("net.fabricmc:fabric-loader:${fabric_loader_version}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${fabric_api_version}")
+    compileOnly('org.jspecify:jspecify:1.0.0')
+    compileOnly('com.google.errorprone:error_prone_annotations:2.36.0')
+    compileOnly('org.jetbrains:annotations:26.0.2')
+
+    // Fabric implementation of the subset of NeoForge's API AE2 uses (with its relocated libraries), bundled as a
+    // nested jar
+    implementation(project(':shim')) {
+        attributes {
+            attribute(loaderAttribute, 'common')
+        }
+    }
+    include(project(':shim')) {
+        attributes {
+            attribute(loaderAttribute, 'common')
+        }
+    }
+    // NeoForge's config API on Fabric
+    implementation("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forge_config_api_port_version}")
+    include("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forge_config_api_port_version}")
+    // Energy interop with other Fabric mods
+    implementation("teamreborn:energy:${team_reborn_energy_version}") {
+        transitive = false
+    }
+    include("teamreborn:energy:${team_reborn_energy_version}")
+}
+
+loom {
+    // Generated from the access transformers by gen_fabric_glue.py
+    accessWidenerPath = file('src/main/resources/ae2.accesswidener')
+    mods {
+        register('ae2') {
+            sourceSet(sourceSets.main)
+        }
+    }
+    runs {
+        client {
+            client()
+            setConfigName('Fabric Client')
+            ideConfigGenerated(true)
+            runDir('runs/client')
+            vmArg('-Dappeng.tests=true')
+        }
+        server {
+            server()
+            setConfigName('Fabric Server')
+            ideConfigGenerated(true)
+            runDir('runs/server')
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    // While the port is in progress: report all errors at once. -Xmaxerrs lifts javac's limit of 100 errors, and
+    // should-stop.ifError=ATTR keeps javac attributing all classes after the first errors (by default it stops after
+    // resolving the imports and signatures, so the errors in method bodies would only show up in later rounds)
+    options.compilerArgs.addAll(['-parameters', '-Xmaxerrs', '100000', '-XDshould-stop.ifError=ATTR'])
+}
+
+tasks.named('processResources', ProcessResources) {
+    // AE2's resources and its generated data
+    from(new File(ae2Src, 'main/resources'))
+    from(new File(ae2Src, 'client/resources'))
+    from(new File(ae2Src, 'generated/resources'))
+    exclude(fabricResourceExclusions)
+    // The shim's biome/structure modifier registries are ae2_shim:biome_modifier and ae2_shim:structure_modifier (the
+    // neoforge names could clash with other mods' NeoForge shims), so move the data/<namespace>/neoforge/<registry>/
+    // files to data/<namespace>/ae2_shim/<registry>/
+    eachFile { FileCopyDetails details ->
+        def matcher = details.path =~ /^data\/([^\/]+)\/neoforge\/(biome_modifier|structure_modifier)\/(.+)$/
+        if (matcher.matches()) {
+            details.path = "data/${matcher.group(1)}/ae2_shim/${matcher.group(2)}/${matcher.group(3)}"
+        }
+    }
+    includeEmptyDirs = false
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    def expandProps = ['version'                    : version,
+                       'minecraft_version_range'    : minecraft_version_range_fabric,
+                       'fabric_loader_version_range': fabric_loader_version_range,
+                       'java_version'               : java_version]
+    inputs.properties(expandProps)
+    // Plain token replacement, as the injected interfaces contain nested class names ($) that would break template
+    // expansion
+    filesMatching('fabric.mod.json') {
+        filter { String line -> expandProps.inject(line) { String l, key, value -> l.replace('${' + key + '}', value.toString()) } }
+    }
+}
+
+tasks.withType(Jar).configureEach {
+    from(rootProject.file('LICENSE')) {
+        rename { "${it}_ae2" }
+    }
+}
+
+idea {
+    module {
+        excludeDirs.add(file('runs'))
+    }
+}
+
+// Finds injected default methods (shim vs shim, Fabric API, other mods and vanilla) that conflict at runtime
+// (IncompatibleClassChangeError), taking the mixins of AE2 and the mods on the classpath into account. Needs Python 3
+// (python on the path, or the PYTHON environment variable)
+def checkInjectedInterfaces = tasks.register('checkInjectedInterfaces', Exec) {
+    group = 'verification'
+    description = 'Checks injected interfaces for conflicting default methods'
+    def shimJar = project(':shim').tasks.named('shadowJar').flatMap { it.archiveFile }
+    def mainClasses = sourceSets.main.output.classesDirs
+    def mixinConfigs = fileTree('src/main/resources') { include('*.mixins.json') } + files(new File(ae2Src, 'main/resources/ae2.mixins.json'))
+    def classpath = sourceSets.main.compileClasspath
+    def script = file('check_injected_interfaces.py')
+    def marker = layout.buildDirectory.file('checkInjectedInterfaces.txt')
+    def argFileProvider = layout.buildDirectory.file('checkInjectedInterfaces.args')
+    dependsOn(tasks.named('classes'))
+    inputs.files(shimJar, mainClasses, mixinConfigs, script, rootProject.file('shim/src/main/resources/META-INF/shim-injected-interfaces.json'))
+    inputs.files(classpath).withNormalizer(ClasspathNormalizer)
+    outputs.file(marker)
+    executable = System.getenv('PYTHON') ?: 'python'
+    doFirst {
+        def jars = classpath.files.findAll { it.exists() }
+        def minecraft = jars.find { it.name.startsWith('minecraft-') && it.name.contains('merged') }
+        if (minecraft == null) {
+            throw new GradleException("Couldn't find the merged Minecraft jar on the compile classpath")
+        }
+        def arguments = []
+        mixinConfigs.each { arguments.addAll(['--mixin-config', it.absolutePath]) }
+        mainClasses.each { arguments.addAll(['--mixin-classes', it.absolutePath]) }
+        arguments.add(minecraft.absolutePath)
+        arguments.add(shimJar.get().asFile.absolutePath)
+        arguments.addAll((jars - minecraft).collect { it.absolutePath })
+        // Passed in a file, as the classpath can exceed Windows' command line length limit
+        def argFile = argFileProvider.get().asFile
+        argFile.parentFile.mkdirs()
+        argFile.text = arguments.join('\n') + '\n'
+        args('-I', script.absolutePath, '@' + argFile.absolutePath)
+    }
+    doLast {
+        marker.get().asFile.text = 'No conflicting injected default methods\n'
+    }
+}
+tasks.named('check') { dependsOn(checkInjectedInterfaces) }
+
+// Checks that the built jar (including its nested jars) keeps AE2 isolated from other mods: only classes in AE2's
+// packages, no nested jars except allowlisted third-party mods, no data/*/neoforge/ datapack registry folders, and
+// AE2-specific mixin config/access widener names, services and entrypoints (see check_jar_isolation.py, which holds the
+// allowlists). Needs Python 3 (python on the path, or the PYTHON environment variable)
+def checkJarIsolation = tasks.register('checkJarIsolation', Exec) {
+    group = 'verification'
+    description = 'Checks that the Fabric jar only contains AE2-specific classes, nested jars, data folders and mixin names'
+    def checkedJars = files(tasks.named('jar'))
+    def script = file('check_jar_isolation.py')
+    def marker = layout.buildDirectory.file('checkJarIsolation.txt')
+    inputs.files(checkedJars, script)
+    outputs.file(marker)
+    executable = System.getenv('PYTHON') ?: 'python'
+    doFirst {
+        args(['-I', script.absolutePath] + checkedJars.files.collect { it.absolutePath })
+    }
+    doLast {
+        marker.get().asFile.text = 'The Fabric jar is isolated\n'
+    }
+}
+tasks.named('check') { dependsOn(checkJarIsolation) }
+
+// Copies the release jar (no sources or dev jars) to <root>/build/dist/fabric, used by the root buildFabric task
+tasks.register('copyReleaseJars', Sync) {
+    description = 'Copies the release Fabric jar to build/dist/fabric in the root project'
+    from(tasks.named('jar'))
+    into(rootProject.layout.buildDirectory.dir('dist/fabric'))
+}
