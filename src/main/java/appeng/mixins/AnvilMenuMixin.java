@@ -21,7 +21,10 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
         throw new AssertionError();
     }
 
-    @ModifyExpressionValue(method = "createResultInternal", at = @At(value = "INVOKE", target = "net/minecraft/world/item/ItemStack.isDamageableItem()Z", ordinal = 1))
+    // NeoForge moves vanilla's createResult body into createResultInternal (its createResult only fires an event), the
+    // Fabric build runs on vanilla. Each environment matches exactly one of the two.
+    @ModifyExpressionValue(method = { "createResultInternal",
+            "createResult" }, at = @At(value = "INVOKE", target = "net/minecraft/world/item/ItemStack.isDamageableItem()Z", ordinal = 1))
     public boolean setAnnihilationPlaneThreadLocal(boolean isDamageable) {
         if (AEParts.ANNIHILATION_PLANE.is(inputSlots.getItem(0))
                 && AEParts.ANNIHILATION_PLANE.is(inputSlots.getItem(1))) {

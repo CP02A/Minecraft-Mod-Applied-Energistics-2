@@ -66,7 +66,7 @@ public class ItemDefinition<T extends Item> implements ItemLike, Supplier<T> {
     }
 
     public ItemStackTemplate template(int stackSize) {
-        return new ItemStackTemplate(item, stackSize);
+        return new ItemStackTemplate(item, stackSize, DataComponentPatch.EMPTY);
     }
 
     public ItemStackTemplate template(Consumer<DataComponentPatch.Builder> customizer) {

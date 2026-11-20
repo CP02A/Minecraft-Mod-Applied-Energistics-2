@@ -36,27 +36,29 @@ class ChunkLoadState extends SavedData {
                 .apply(builder, ForcedChunk::new));
     }
 
+    // Uses vanilla's SavedDataType constructor (no data fixer), whose factories don't get the level (unlike NeoForge's
+    // level-aware ones, which vanilla lacks), so the level is set when the state is retrieved
     private static final SavedDataType<ChunkLoadState> TYPE = new SavedDataType<>(
             AppEng.makeId("chunk_load_state"),
             ChunkLoadState::new,
-            level -> RecordCodecBuilder.create(builder -> builder.group(
+            RecordCodecBuilder.create(builder -> builder.group(
                     ForcedChunk.CODEC.listOf().fieldOf("forcedChunks").forGetter(ChunkLoadState::getForcedChunks))
-                    .apply(builder, data -> new ChunkLoadState(level, data))));
+                    .apply(builder, ChunkLoadState::new)),
+            null);
 
     public static ChunkLoadState get(ServerLevel level) {
-        return level.getDataStorage().computeIfAbsent(TYPE);
+        var state = level.getDataStorage().computeIfAbsent(TYPE);
+        state.level = level;
+        return state;
     }
 
-    private final ServerLevel level;
+    private ServerLevel level;
     private final Long2ObjectMap<Set<BlockPos>> forceLoadedChunks = new Long2ObjectOpenHashMap<>();
 
-    private ChunkLoadState(ServerLevel level) {
-        this.level = level;
+    private ChunkLoadState() {
     }
 
-    private ChunkLoadState(ServerLevel level, List<ForcedChunk> forcedChunks) {
-        this(level);
-
+    private ChunkLoadState(List<ForcedChunk> forcedChunks) {
         for (var forcedChunk : forcedChunks) {
             var chunkPos = new ChunkPos(forcedChunk.cx, forcedChunk.cz);
             var blockSet = new HashSet<>(forcedChunk.blocks);

@@ -70,10 +70,9 @@ public final class AERenderPipelines {
     /**
      * Pipelines used for {@link #AREA_OVERLAY_FACE} when improved transparency (OIT) is enabled.
      */
-    public static final OitPipelineSet OIT_AREA_OVERLAY_FACE = OitPipelineSet
-            .builder(AppEng.makeId("area_overlay_face"),
-                    RenderPipeline.builder(RenderPipelines.OIT_DEBUG_FILLED_SNIPPET)
-                            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL))
+    public static final OitPipelineSet OIT_AREA_OVERLAY_FACE = oitBuilder("area_overlay_face",
+            RenderPipeline.builder(RenderPipelines.OIT_DEBUG_FILLED_SNIPPET)
+                    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR_NORMAL))
             .build();
 
     public static final RenderPipeline AREA_OVERLAY_LINE = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
@@ -86,8 +85,8 @@ public final class AERenderPipelines {
      * Pipelines used for {@link #AREA_OVERLAY_LINE} when improved transparency (OIT) is enabled. The lines are blended
      * additively, so they do not contribute to the transmittance.
      */
-    public static final OitPipelineSet OIT_AREA_OVERLAY_LINE = OitPipelineSet
-            .builder(AppEng.makeId("area_overlay_line"), RenderPipeline.builder(RenderPipelines.OIT_LINES_SNIPPET)
+    public static final OitPipelineSet OIT_AREA_OVERLAY_LINE = oitBuilder("area_overlay_line",
+            RenderPipeline.builder(RenderPipelines.OIT_LINES_SNIPPET)
                     .withShaderDefine("OIT_ADDITIVE"))
             .build();
 
@@ -103,9 +102,8 @@ public final class AERenderPipelines {
      * (OIT) is enabled. Like the non-OIT pipelines, this only renders the parts of the lines that are hidden behind
      * other geometry.
      */
-    public static final OitPipelineSet OIT_LINES_OCCLUDED = OitPipelineSet
-            .builder(AppEng.makeId("lines_occluded"),
-                    RenderPipeline.builder(RenderPipelines.OIT_LINES_SNIPPET))
+    public static final OitPipelineSet OIT_LINES_OCCLUDED = oitBuilder("lines_occluded",
+            RenderPipeline.builder(RenderPipelines.OIT_LINES_SNIPPET))
             .withDepthBoundsModifier(AERenderPipelines::invertDepthTest)
             .withTransmittanceModifier(AERenderPipelines::invertDepthTest)
             .withAccumulateModifier(AERenderPipelines::invertDepthTest)
@@ -132,10 +130,19 @@ public final class AERenderPipelines {
     /**
      * Pipelines used for {@link #LIGHTNING_FX} when improved transparency (OIT) is enabled.
      */
-    public static final OitPipelineSet OIT_LIGHTNING_FX = OitPipelineSet
-            .builder(AppEng.makeId("lightning_fx"), RenderPipeline.builder(RenderPipelines.OIT_PARTICLE_SNIPPET)
+    public static final OitPipelineSet OIT_LIGHTNING_FX = oitBuilder("lightning_fx",
+            RenderPipeline.builder(RenderPipelines.OIT_PARTICLE_SNIPPET)
                     .withCull(false))
             .build();
+
+    /**
+     * Uses vanilla's {@code OitPipelineSet.builder(String, ...)}, as the Identifier variant is NeoForge's. The
+     * pipelines are named {@code minecraft:pipeline/oit_<stage>_ae2_<name>}.
+     */
+    @SuppressWarnings("deprecation")
+    private static OitPipelineSet.Builder oitBuilder(String name, RenderPipeline.Builder builder) {
+        return OitPipelineSet.builder(AppEng.MOD_ID + "_" + name, builder);
+    }
 
     private static void invertDepthTest(RenderPipeline.Builder builder) {
         builder.withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN, false));
