@@ -66,6 +66,7 @@
     "OrderedSubmitNodeCollectorShimMixin",
     "SubmitNodeStorageShimMixin",
     "BlockStateModelShimMixin",
+    "BlockStateModelPartShimMixin",
     "ModelStateShimMixin",
     "BlockEntityRendererShimMixin",
     "ChestRendererShimMixin",
@@ -75,6 +76,8 @@
     "ModelBakery_BakingResultShimMixin",
     "ResolvedModelShimMixin",
     "UnbakedModelShimMixin",
+    "BakedQuadShimMixin",
+    "BakedQuad_MaterialInfoShimMixin",
     "UnbakedGeometryShimMixin"
   ],
   "injectors": {

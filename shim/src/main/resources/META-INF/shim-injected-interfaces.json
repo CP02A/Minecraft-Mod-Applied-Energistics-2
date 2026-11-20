@@ -35,6 +35,9 @@
   "net/minecraft/client/renderer/block/dispatch/BlockStateModel": [
     "appeng/shim/neoforged/neoforge/client/extensions/BlockStateModelExtension"
   ],
+  "net/minecraft/client/renderer/block/dispatch/BlockStateModelPart": [
+    "appeng/shim/neoforged/neoforge/client/extensions/BlockStateModelPartExtension"
+  ],
   "net/minecraft/client/renderer/block/dispatch/ModelState": [
     "appeng/shim/neoforged/neoforge/client/extensions/ModelStateExtension"
   ],
@@ -61,6 +64,12 @@
   ],
   "net/minecraft/client/resources/model/UnbakedModel": [
     "appeng/shim/neoforged/neoforge/client/extensions/UnbakedModelExtension"
+  ],
+  "net/minecraft/client/resources/model/geometry/BakedQuad": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IBakedQuadExtension"
+  ],
+  "net/minecraft/client/resources/model/geometry/BakedQuad$MaterialInfo": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IBakedQuadMaterialInfoExtension"
   ],
   "net/minecraft/client/resources/model/geometry/UnbakedGeometry": [
     "appeng/shim/neoforged/neoforge/client/extensions/UnbakedGeometryExtension"
