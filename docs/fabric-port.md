@@ -1,0 +1,94 @@
+# Fabric port
+
+AE2 is ported to Fabric with the same approach as the Mekanism Fabric port (`Minecraft-Mod-Mekanism`, branch
+`multiloader-fabric`, `docs/multiloader.md`): AE2's code stays written against NeoForge's API, and a shim implements the
+NeoForge APIs AE2 uses on top of Fabric. Unlike Mekanism, the sources are **not** moved into a `common/` directory:
+the root project stays the unchanged NeoForge build, so upstream merges stay easy.
+
+The isolation rules of the ports (`Minecraft-Mod-EnderIO/docs/Isolation-rules.md`) are binding.
+
+## Layout
+
+| Project  | Compiles against | Contents |
+|----------|------------------|----------|
+| root (`:`) | NeoForge (ModDevGradle) | AE2 as before: `src/main`, `src/client`, `src/generated/resources`, tests, datagen. Never depends on `:shim`/`:fabric` |
+| `shim/`  | Vanilla Minecraft only (NeoForm `neo_form_version`) | Fabric implementation of the subset of NeoForge's API AE2 uses, in `appeng.shim.neoforged.*` (NeoForge's `net.neoforged.*` relocated). Copied from Mekanism's shim (`mekanism.shim.*` -> `appeng.shim.*`); mostly NeoForge code, LGPL-2.1 (`shim/LICENSE-NeoForge.txt`) |
+| `fabric/` | Fabric Loader + Fabric API (Loom, no mappings) + `:shim` | Fabric entrypoints, the shim's Fabric backends and mixins, and AE2's sources copied from the root project |
+
+- `shim/` shades and relocates its libraries: NeoForge's event bus -> `appeng.shim.neoforged.bus`, typetools ->
+  `appeng.shim.lib.typetools`, maven-artifact -> `appeng.shim.lib.maven`. `:fabric` consumes the shaded jar and nests
+  it (mod id `ae2_shim`). Loader specific functionality goes through the service interfaces in
+  `appeng.shim.neoforged.neoforge.shim` (`ShimServices`), implemented in `fabric/src/main/java/appeng/fabric/shim`.
+  Everything the shim registers uses the `ae2_shim` namespace.
+- `fabric/src/main/java/appeng/fabric/`
+  - `AE2Fabric`/`AE2FabricClient`: Fabric `main`/`client` entrypoints (start `ShimModLoader`).
+  - `AE2ShimMod`/`AE2ShimClientMod`: the `ae2_shim`/`ae2_shim_client` entrypoints, the equivalents of AE2's `@Mod`
+    classes (`AppEngServer` on the dedicated server, `AppEngClient` on the client).
+  - `shim/`: generic backends copied from Mekanism (`ShimModLoader`, registries, networking, attachments, data maps,
+    biome modifiers, `transfer/` = NeoForge transfer API <-> Fabric Transfer API / Team Reborn Energy, `client/` =
+    client events and model bridges).
+  - `mixin/`: generic hook mixins copied from Mekanism (`ae2-fabric.mixins.json`) and the generated `mixin/shim`
+    interface-injection mixins (`ae2-shim.mixins.json`). AE2's own `ae2.mixins.json` is loaded as well.
+- Generated, committed glue: `fabric/gen_fabric_glue.py <merged MC jar>` regenerates `ae2.accesswidener` (from AE2's
+  and the shim's access transformers plus `fabric/fabric-accesstransformer.cfg`), the `loom:injected_interfaces` of
+  `fabric.mod.json` and `mixin/shim/*`. Re-run it after changing `src/main/resources/META-INF/accesstransformer.cfg`
+  or `shim-injected-interfaces.json`. The merged jar is `~/.gradle/caches/fabric-loom/26.3/minecraft-merged.jar`.
+
+## Source sync and reference rewriting
+
+`:fabric` does not compile the root sources in place (IntelliJ can't share a content root between two modules). The
+`syncMainSources`/`syncClientSources` tasks copy `src/main/java` and `src/client/java` into
+`fabric/build/generated/ae2{Main,Client}Sources`, and both are compiled into Fabric's single `main` source set (one
+mod, like the NeoForge jar). While copying, `relocateShimReferences` rewrites every reference to a class **the shim
+provides** from `net.neoforged.X` to `appeng.shim.neoforged.X` (the list is built from the shim's source tree), plus
+`net.neoforged.bus.*` and `org.apache.maven.*`. References to NeoForge classes the shim lacks stay `net.neoforged.*`
+and fail to compile: add the class to the shim (it is then rewritten automatically). NeoForge's config API
+(`ModConfigSpec`, `fml.config`) keeps its name; Forge Config API Port provides it.
+
+**Never edit the copies in `fabric/build/generated`.** Fix AE2 code in `src/`, and keep it compiling on NeoForge
+(`./gradlew compileJava compileClientJava`). Fabric-only replacements of AE2 classes are not set up yet; if needed,
+follow Mekanism (same named class in `fabric/src/main/java`, excluded from the sync).
+
+`processResources` adds `src/main/resources`, `src/client/resources` and `src/generated/resources`, moves
+`data/*/neoforge/{biome,structure}_modifier` to `data/*/ae2_shim/...` and expands `fabric.mod.json`.
+
+## Exclusions (TODO(fabric))
+
+`fabricSourceExclusions` / `fabricResourceExclusions` in `fabric/build.gradle`:
+
+- `appeng/integration/**`, `appeng/client/integrations/**`: mod integrations, a later phase.
+- Everything importing `guideme.*` (GuideME is ported separately): `appeng/items/tools/GuideItem.java`,
+  `appeng/client/AppEngClient.java`, `appeng/client/gui/AEBaseScreen.java`,
+  `appeng/client/gui/implementations/PriorityScreen.java`, `appeng/client/gui/me/common/MEStorageScreen.java`,
+  `appeng/client/gui/me/patternaccess/PatternAccessTermScreen.java`, `appeng/client/guidebook/**`; and the resources
+  `META-INF/services/guideme.**`. The guidebook is not packaged.
+
+Excluding `AEBaseScreen` breaks every screen (they all extend it), and `AppEngClient` everything that calls it,
+including `AE2ShimClientMod`. These errors go away once GuideME is back.
+
+## Commands
+
+| Command | Does |
+|---------|------|
+| `./gradlew buildForge` | NeoForge release jar into `build/dist/neoforge/` |
+| `./gradlew buildFabric` | Fabric release jar (shim, Forge Config API Port, Team Reborn Energy nested) into `build/dist/fabric/` |
+| `./gradlew nonUiTest` | Root `check` (unit tests...), NeoForge game test server (`runGametest`), `:shim:check`, `:fabric:check`. TODO(fabric): Fabric game tests |
+| `./gradlew uiTest` | Client game tests; none yet (stub) |
+| `./gradlew :shim:build` | Builds the shim |
+| `./gradlew :fabric:compileJava` | Compiles AE2 for Fabric (reports all errors: `-Xmaxerrs 100000 -XDshould-stop.ifError=ATTR`) |
+| `./gradlew :fabric:check` | Includes `checkInjectedInterfaces` (conflicting injected default methods vs Fabric API/mods/vanilla) and `checkJarIsolation` (jar only contains `appeng/` classes, allowlisted nested jars, `ae2*` mixin/AW names, `appeng.*` services, `ae2*`/standard entrypoints, no `data/*/neoforge/` registry folders) |
+| `./gradlew :fabric:runClient` / `:fabric:runServer` | Fabric dev runs |
+
+Both checks need Python 3 (`python` on the path, or `PYTHON`). The build needs Gradle 9.8+ and a Java 25 daemon
+(`gradle/gradle-daemon-jvm.properties`), both required by Loom 1.19.
+
+## Compile error report
+
+`fabric/build/port-reports/compile-errors.txt` is the full output of `:fabric:compileJava`;
+`compile-errors-summary.md` groups it by AE2 package, by missing NeoForge class/member and by kind, and separates
+errors caused by the exclusions ("excl.") from real shim gaps ("own"). Regenerate both with:
+
+```
+./gradlew :fabric:compileJava > fabric/build/port-reports/compile-errors.txt 2>&1
+python -I fabric/compile_error_summary.py fabric/build/port-reports/compile-errors.txt fabric/build/port-reports/compile-errors-summary.md
+```

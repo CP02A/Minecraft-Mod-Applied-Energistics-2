@@ -113,6 +113,8 @@ dependencies {
     compileOnly('org.jspecify:jspecify:1.0.0')
     compileOnly('com.google.errorprone:error_prone_annotations:2.36.0')
     compileOnly('org.jetbrains:annotations:26.0.2')
+    // javax.annotation.Nullable etc., which NeoForge's dependencies provide in the root project
+    compileOnly('com.google.code.findbugs:jsr305:3.0.2')
 
     // Fabric implementation of the subset of NeoForge's API AE2 uses (with its relocated libraries), bundled as a
     // nested jar
