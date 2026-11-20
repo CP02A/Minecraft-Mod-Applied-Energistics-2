@@ -215,13 +215,11 @@ public class AppEngClient extends AppEngBase {
     /**
      * This modifier key has to be held to activate mouse wheel items.
      */
-    private static final KeyMapping MOUSE_WHEEL_ITEM_MODIFIER = new KeyMapping(
-            "key.ae2.mouse_wheel_item_modifier", KeyConflictContext.IN_GAME, InputConstants.Type.KEYBOARD,
-            InputConstants.KEY_LSHIFT, Hotkeys.CATEGORY);
+    private static final KeyMapping MOUSE_WHEEL_ITEM_MODIFIER = inGameKeyMapping(
+            "key.ae2.mouse_wheel_item_modifier", InputConstants.KEY_LSHIFT);
 
-    private static final KeyMapping PART_PLACEMENT_OPPOSITE = new KeyMapping(
-            "key.ae2.part_placement_opposite", KeyConflictContext.IN_GAME, InputConstants.Type.KEYBOARD,
-            InputConstants.KEY_LCONTROL, Hotkeys.CATEGORY);
+    private static final KeyMapping PART_PLACEMENT_OPPOSITE = inGameKeyMapping(
+            "key.ae2.part_placement_opposite", InputConstants.KEY_LCONTROL);
 
     private static AppEngClient INSTANCE;
 
@@ -352,6 +350,16 @@ public class AppEngClient extends AppEngBase {
         e.register(MOUSE_WHEEL_ITEM_MODIFIER);
         e.register(PART_PLACEMENT_OPPOSITE);
         Hotkeys.finalizeRegistration(e::register);
+    }
+
+    /**
+     * Uses the vanilla constructor and sets the conflict context afterwards (same result as NeoForge's constructor taking a conflict
+     * context, which only exists in NeoForge's patched {@link KeyMapping}).
+     */
+    private static KeyMapping inGameKeyMapping(String name, int keyCode) {
+        var keyMapping = new KeyMapping(name, InputConstants.Type.KEYBOARD, keyCode, Hotkeys.CATEGORY);
+        keyMapping.setKeyConflictContext(KeyConflictContext.IN_GAME);
+        return keyMapping;
     }
 
     public static AppEngClient instance() {
