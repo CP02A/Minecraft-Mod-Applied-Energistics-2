@@ -92,3 +92,28 @@ errors caused by the exclusions ("excl.") from real shim gaps ("own"). Regenerat
 ./gradlew :fabric:compileJava > fabric/build/port-reports/compile-errors.txt 2>&1
 python -I fabric/compile_error_summary.py fabric/build/port-reports/compile-errors.txt fabric/build/port-reports/compile-errors-summary.md
 ```
+
+## Client events and the spatial storage environment
+
+How NeoForge's client hooks are mapped (backends in `fabric/src/main/java/appeng/fabric/shim/client`, mixins in
+`appeng.fabric.mixin.client`):
+
+| NeoForge | Fabric |
+|----------|--------|
+| `InitializeClientRegistriesEvent`, `RegisterRangeSelectItemModelPropertyEvent`, `RegisterCustomEnvironmentEffectRendererEvent` | fired during client init (`ClientRegistrationBridge`) |
+| `RegisterClientTooltipComponentFactoriesEvent` | `ClientTooltipComponentManager` behind Fabric's `ClientTooltipComponentCallback` |
+| `RegisterClientCommandsEvent` | Fabric's `ClientCommandRegistrationCallback`; the `CommandSourceStack` tree is copied into Fabric's dispatcher with a `ClientCommandSourceStack` (`ClientCommandBridge`) |
+| `AddClientReloadListenersEvent.addDependency` | Fabric's `addListenerOrdering`; `VanillaClientListeners` uses Fabric's vanilla listener keys |
+| `InputEvent.Key` | `KeyboardHandlerKeyInputMixin` |
+| client `PlayerInteractEvent.LeftClickBlock` (`START`, `CLIENT_HOLD`) | `MultiPlayerGameModeLeftClickMixin` |
+| `ExtractLevelRenderStateEvent`, custom sky/cloud/weather renderers | `LevelExtractorEnvironmentMixin`, `LevelRenderStateMixin`, `LevelRendererEnvironmentMixin`, `ClientLevelEffectsMixin` (rain ticking) |
+| `IClientBlockExtensions.addHitEffects`/`addDestroyEffects` | `ClientLevelEffectsMixin` |
+| `IBlockEntityRendererExtension.getRenderBoundingBox` | intentionally not called: it only feeds NeoForge's extra frustum culling of block entities, vanilla culls by chunk section |
+| `ModLoader.dispatchParallelEvent` (AE2's `RegisterPartRendererEvent`) | serial dispatch, then the `DeferredWorkQueue` runs |
+
+NeoForge's environment attributes `CUSTOM_{CLOUDS,SKYBOX,WEATHER_EFFECTS}` (spatial storage biome) are registered as
+`ae2_shim:custom_*`. The biome JSON written by datagen keeps NeoForge's `neoforge:custom_*` keys; on Fabric
+`MappedRegistryAliasMixin` resolves `neoforge:custom_*` to the `ae2_shim:` entries when the environment attribute registry
+is queried by id (which is what `EnvironmentAttributes.CODEC` does), unless a real `neoforge:` entry exists (another mod's
+shim). So no `neoforge:` id is registered and the data files stay shared; encoding writes the `ae2_shim:` ids
+(`appeng.fabric.shim.RegistryAliases`).
