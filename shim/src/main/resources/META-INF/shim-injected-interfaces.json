@@ -2,6 +2,9 @@
   "com/mojang/math/Transformation": [
     "appeng/shim/neoforged/neoforge/common/extensions/ITransformationExtension"
   ],
+  "com/mojang/renderpearl/api/pipeline/RenderPipeline": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IRenderPipelineExtension"
+  ],
   "net/minecraft/client/KeyMapping": [
     "appeng/shim/neoforged/neoforge/shim/extensions/IKeyMappingExtension"
   ],
@@ -32,6 +35,9 @@
   "net/minecraft/client/renderer/SubmitNodeStorage": [
     "appeng/shim/neoforged/neoforge/client/extensions/SubmitNodeStorageExtension"
   ],
+  "net/minecraft/client/renderer/block/FluidModel": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IFluidModelExtension"
+  ],
   "net/minecraft/client/renderer/block/dispatch/BlockStateModel": [
     "appeng/shim/neoforged/neoforge/client/extensions/BlockStateModelExtension"
   ],
@@ -58,6 +64,9 @@
   ],
   "net/minecraft/client/resources/model/ModelBaker": [
     "appeng/shim/neoforged/neoforge/client/extensions/ModelBakerExtension"
+  ],
+  "net/minecraft/client/resources/model/ModelManager": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IModelManagerExtension"
   ],
   "net/minecraft/client/resources/model/ResolvedModel": [
     "appeng/shim/neoforged/neoforge/client/extensions/ResolvedModelExtension"

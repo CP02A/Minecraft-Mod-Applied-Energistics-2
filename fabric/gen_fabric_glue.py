@@ -26,6 +26,8 @@ AT_FILES = [
     os.path.join(REPO, 'fabric', 'fabric-accesstransformer.cfg'),
 ]
 MIXIN_PACKAGE = 'appeng.fabric.mixin.shim'
+# Injection targets in these packages only exist on the client, so their mixins go into the "client" section
+CLIENT_ONLY_PACKAGES = ('net/minecraft/client/', 'com/mojang/blaze3d/', 'com/mojang/renderpearl/')
 
 jar = zipfile.ZipFile(sys.argv[1])
 _class_cache = {}
@@ -228,7 +230,7 @@ public {kind} {simple} {relation} {', '.join(iface_srcs)} {{
 '''
     with open(os.path.join(mixin_dir, simple + '.java'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(body)
-    (client if target.startswith('net/minecraft/client/') else common).append(simple)
+    (client if target.startswith(CLIENT_ONLY_PACKAGES) else common).append(simple)
 # --- Enum extensions (NeoForge's enumextensions.json): mixins that append the values to the enums ---
 ENUM_EXTENSIONS = os.path.join(REPO, 'src', 'main', 'resources', 'META-INF', 'enumextensions.json')
 by_enum = {}

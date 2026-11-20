@@ -55,6 +55,7 @@
     "ValueOutputShimMixin"
   ],
   "client": [
+    "RenderPipelineShimMixin",
     "KeyMappingShimMixin",
     "MinecraftShimMixin",
     "GuiGraphicsExtractorShimMixin",
@@ -65,6 +66,7 @@
     "TerrainParticleShimMixin",
     "OrderedSubmitNodeCollectorShimMixin",
     "SubmitNodeStorageShimMixin",
+    "FluidModelShimMixin",
     "BlockStateModelShimMixin",
     "BlockStateModelPartShimMixin",
     "ModelStateShimMixin",
@@ -74,6 +76,7 @@
     "TextureAtlasSpriteShimMixin",
     "ModelBakerShimMixin",
     "ModelBakery_BakingResultShimMixin",
+    "ModelManagerShimMixin",
     "ResolvedModelShimMixin",
     "UnbakedModelShimMixin",
     "BakedQuadShimMixin",
