@@ -112,6 +112,8 @@ import appeng.shim.neoforged.neoforge.fluids.crafting.display.FluidTagSlotDispla
 import appeng.shim.neoforged.neoforge.registries.DeferredHolder;
 import appeng.shim.neoforged.neoforge.registries.NeoForgeRegistries;
 import appeng.shim.neoforged.neoforge.common.world.NoneStructureModifier;
+import appeng.shim.neoforged.neoforge.common.world.NeoForgeAttributeTypes;
+import appeng.shim.neoforged.neoforge.common.world.NeoForgeEnvironmentAttributes;
 import appeng.shim.neoforged.neoforge.registries.holdersets.HolderSetType;
 import appeng.shim.neoforged.neoforge.registries.holdersets.OrHolderSet;
 
@@ -367,6 +369,16 @@ public class NeoForgeMod {
           .density(3000)
           .viscosity(6000)
           .temperature(1300)));
+
+    // AE2 shim: NeoForge's environment attributes for custom sky/cloud/weather renderers (ae2_shim:*, see NeoForgeEnvironmentAttributes)
+    public static final DeferredHolder<AttributeType<?>, AttributeType<Identifier>> IDENTIFIER_ATTRIBUTE_TYPE = registerVanilla(BuiltInRegistries.ATTRIBUTE_TYPE,
+          "identifier", () -> NeoForgeAttributeTypes.IDENTIFIER);
+    public static final DeferredHolder<EnvironmentAttribute<?>, EnvironmentAttribute<Identifier>> CUSTOM_WEATHER_EFFECTS_ATTRIBUTE = registerVanilla(
+          BuiltInRegistries.ENVIRONMENT_ATTRIBUTE, "custom_weather_effects", () -> NeoForgeEnvironmentAttributes.CUSTOM_WEATHER_EFFECTS);
+    public static final DeferredHolder<EnvironmentAttribute<?>, EnvironmentAttribute<Identifier>> CUSTOM_CLOUDS_ATTRIBUTE = registerVanilla(
+          BuiltInRegistries.ENVIRONMENT_ATTRIBUTE, "custom_clouds", () -> NeoForgeEnvironmentAttributes.CUSTOM_CLOUDS);
+    public static final DeferredHolder<EnvironmentAttribute<?>, EnvironmentAttribute<Identifier>> CUSTOM_SKYBOX_ATTRIBUTE = registerVanilla(
+          BuiltInRegistries.ENVIRONMENT_ATTRIBUTE, "custom_skybox", () -> NeoForgeEnvironmentAttributes.CUSTOM_SKYBOX);
 
     /**
      * Forces the entries of this class to be registered.

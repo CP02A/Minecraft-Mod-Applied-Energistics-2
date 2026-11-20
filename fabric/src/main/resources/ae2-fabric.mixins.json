@@ -69,7 +69,8 @@
     "hooks.RegistryLoadTaskMixin",
     "hooks.SupportsEnchantmentMixin",
     "hooks.TntBlockMixin",
-    "hooks.WalkNodeEvaluatorMixin"
+    "hooks.WalkNodeEvaluatorMixin",
+    "hooks.MappedRegistryAliasMixin"
   ],
   "client": [
     "client.BlockColorsMixin",
@@ -109,7 +110,11 @@
     "client.TextureAtlasMixin",
     "client.UnbakedCuboidGeometryMixin",
     "client.UnbakedModelJsonDeserializerMixin",
-    "client.FluidRendererOverlayMixin"
+    "client.FluidRendererOverlayMixin",
+    "client.ClientLevelEffectsMixin",
+    "client.LevelExtractorEnvironmentMixin",
+    "client.LevelRendererEnvironmentMixin",
+    "client.LevelRenderStateMixin"
   ],
   "injectors": {
     "defaultRequire": 1

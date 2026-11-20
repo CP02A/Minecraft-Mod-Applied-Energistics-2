@@ -9,6 +9,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.PackType;
 
 import appeng.shim.neoforged.fml.ModLoader;
+import appeng.shim.neoforged.neoforge.client.CustomEnvironmentEffectsRendererManager;
 import appeng.shim.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import appeng.shim.neoforged.neoforge.client.event.InitializeClientRegistriesEvent;
 import appeng.shim.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent;
@@ -39,6 +40,8 @@ public final class ClientRegistrationBridge {
         ClientTooltipComponentManager.init();
         // NeoForge consults the manager in ClientTooltipComponent.create(TooltipComponent) for components vanilla doesn't know
         ClientTooltipComponentCallback.EVENT.register(ClientTooltipComponentManager::createClientTooltipComponent);
+
+        CustomEnvironmentEffectsRendererManager.init();
 
         ClientCommandBridge.register();
     }
