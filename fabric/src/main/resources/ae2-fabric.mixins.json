@@ -112,9 +112,11 @@
     "client.UnbakedModelJsonDeserializerMixin",
     "client.FluidRendererOverlayMixin",
     "client.ClientLevelEffectsMixin",
+    "client.KeyboardHandlerKeyInputMixin",
     "client.LevelExtractorEnvironmentMixin",
     "client.LevelRendererEnvironmentMixin",
-    "client.LevelRenderStateMixin"
+    "client.LevelRenderStateMixin",
+    "client.MultiPlayerGameModeLeftClickMixin"
   ],
   "injectors": {
     "defaultRequire": 1
