@@ -18,6 +18,11 @@
 /buildSrc/build
 /buildSrc/.gradle
 
+# Fabric port (docs/fabric-port.md)
+!/shim
+!/fabric
+/fabric/runs
+
 # include markdowns
 !*.md
 !LICENSE

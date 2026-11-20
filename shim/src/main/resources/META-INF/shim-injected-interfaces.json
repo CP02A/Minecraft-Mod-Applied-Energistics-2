@@ -1,0 +1,219 @@
+{
+  "com/mojang/math/Transformation": [
+    "appeng/shim/neoforged/neoforge/common/extensions/ITransformationExtension"
+  ],
+  "net/minecraft/client/KeyMapping": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IKeyMappingExtension"
+  ],
+  "net/minecraft/client/Minecraft": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IMinecraftExtension"
+  ],
+  "net/minecraft/client/gui/GuiGraphicsExtractor": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IGuiGraphicsExtractorExtension"
+  ],
+  "net/minecraft/client/gui/components/AbstractWidget": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IAbstractWidgetExtension"
+  ],
+  "net/minecraft/client/gui/screens/inventory/AbstractContainerScreen": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IAbstractContainerScreenExtension"
+  ],
+  "net/minecraft/client/gui/screens/recipebook/RecipeButton": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IRecipeButtonExtension"
+  ],
+  "net/minecraft/client/particle/Particle": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IParticleExtension"
+  ],
+  "net/minecraft/client/particle/TerrainParticle": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/ITerrainParticleExtension"
+  ],
+  "net/minecraft/client/renderer/OrderedSubmitNodeCollector": [
+    "appeng/shim/neoforged/neoforge/client/extensions/OrderedSubmitNodeCollectorExtension"
+  ],
+  "net/minecraft/client/renderer/SubmitNodeStorage": [
+    "appeng/shim/neoforged/neoforge/client/extensions/SubmitNodeStorageExtension"
+  ],
+  "net/minecraft/client/renderer/block/dispatch/BlockStateModel": [
+    "appeng/shim/neoforged/neoforge/client/extensions/BlockStateModelExtension"
+  ],
+  "net/minecraft/client/renderer/block/dispatch/ModelState": [
+    "appeng/shim/neoforged/neoforge/client/extensions/ModelStateExtension"
+  ],
+  "net/minecraft/client/renderer/blockentity/BlockEntityRenderer": [
+    "appeng/shim/neoforged/neoforge/client/extensions/IBlockEntityRendererExtension<T>"
+  ],
+  "net/minecraft/client/renderer/blockentity/ChestRenderer": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IChestRendererExtension<T>"
+  ],
+  "net/minecraft/client/renderer/entity/state/EntityRenderState": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IBaseRenderStateExtension"
+  ],
+  "net/minecraft/client/renderer/texture/TextureAtlasSprite": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/ITextureAtlasSpriteExtension"
+  ],
+  "net/minecraft/client/resources/model/ModelBakery$BakingResult": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IBakingResultExtension"
+  ],
+  "net/minecraft/client/resources/model/ModelBaker": [
+    "appeng/shim/neoforged/neoforge/client/extensions/ModelBakerExtension"
+  ],
+  "net/minecraft/client/resources/model/ResolvedModel": [
+    "appeng/shim/neoforged/neoforge/client/extensions/ResolvedModelExtension"
+  ],
+  "net/minecraft/client/resources/model/UnbakedModel": [
+    "appeng/shim/neoforged/neoforge/client/extensions/UnbakedModelExtension"
+  ],
+  "net/minecraft/client/resources/model/geometry/UnbakedGeometry": [
+    "appeng/shim/neoforged/neoforge/client/extensions/UnbakedGeometryExtension"
+  ],
+  "net/minecraft/core/Holder": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IHolderExtension<T>"
+  ],
+  "net/minecraft/core/HolderLookup$Provider": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IHolderLookupProviderExtension"
+  ],
+  "net/minecraft/core/HolderLookup$RegistryLookup": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IRegistryLookupExtension<T>"
+  ],
+  "net/minecraft/core/HolderSet": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IHolderSetExtension<T>"
+  ],
+  "net/minecraft/core/Registry": [
+    "appeng/shim/neoforged/neoforge/registries/IRegistryExtension<T>"
+  ],
+  "net/minecraft/core/TypedInstance": [
+    "appeng/shim/neoforged/neoforge/common/extensions/TypedInstanceExtension<T>"
+  ],
+  "net/minecraft/core/component/BlockTransformer": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IBlockTransformerExtension"
+  ],
+  "net/minecraft/core/component/DataComponentGetter": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IDataComponentGetterExtension"
+  ],
+  "net/minecraft/core/component/DataComponentHolder": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IDataComponentHolderExtension"
+  ],
+  "net/minecraft/core/component/DataComponentMap$Builder": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IDataComponentMapBuilderExtensions"
+  ],
+  "net/minecraft/core/component/DataComponentPatch": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IDataComponentPatchExtension"
+  ],
+  "net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IServerConfigurationPacketListenerExtension"
+  ],
+  "net/minecraft/util/random/WeightedList$Builder": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IWeightedListBuilderExtension<E>"
+  ],
+  "net/minecraft/world/MenuProvider": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IMenuProviderExtension"
+  ],
+  "net/minecraft/world/entity/Entity": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IEntityExtension",
+    "appeng/shim/neoforged/neoforge/attachment/IAttachmentHolder"
+  ],
+  "net/minecraft/world/entity/EntityType": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IEntityTypeExtension"
+  ],
+  "net/minecraft/world/entity/EntityType$Builder": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IEntityTypeBuilderExtension<T>"
+  ],
+  "net/minecraft/world/entity/LightningBolt": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/ILightningBoltExtension"
+  ],
+  "net/minecraft/world/entity/LivingEntity": [
+    "appeng/shim/neoforged/neoforge/common/extensions/ILivingEntityExtension"
+  ],
+  "net/minecraft/world/entity/player/Player": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IPlayerExtension"
+  ],
+  "net/minecraft/world/inventory/Slot": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/ISlotExtension"
+  ],
+  "net/minecraft/world/item/CreativeModeTab$Builder": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/ICreativeModeTabBuilderExtension"
+  ],
+  "net/minecraft/world/item/DispensibleContainerItem": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IDispensibleContainerItemExtension"
+  ],
+  "net/minecraft/world/item/DyeColor": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IDyeColorExtension"
+  ],
+  "net/minecraft/world/item/Item": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IItemExtension"
+  ],
+  "net/minecraft/world/item/Item$Properties": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IItemPropertiesExtensions"
+  ],
+  "net/minecraft/world/item/Item$TooltipContext": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/ITooltipContextExtension"
+  ],
+  "net/minecraft/world/item/ItemInstance": [
+    "appeng/shim/neoforged/neoforge/common/extensions/ItemInstanceExtension"
+  ],
+  "net/minecraft/world/item/ItemStack": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IItemStackExtension",
+    "appeng/shim/neoforged/neoforge/common/MutableDataComponentHolder"
+  ],
+  "net/minecraft/world/item/TooltipFlag": [
+    "appeng/shim/neoforged/neoforge/common/extensions/TooltipFlagExtension"
+  ],
+  "net/minecraft/world/item/component/BlocksAttacks": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IBlocksAttacksExtension"
+  ],
+  "net/minecraft/world/item/component/ItemContainerContents": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IItemContainerContentsExtension"
+  ],
+  "net/minecraft/world/item/crafting/Ingredient": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IIngredientExtension"
+  ],
+  "net/minecraft/world/item/crafting/RecipeManager": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IRecipeManagerExtension"
+  ],
+  "net/minecraft/world/level/BlockGetter": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IBlockGetterExtension"
+  ],
+  "net/minecraft/world/level/Level": [
+    "appeng/shim/neoforged/neoforge/common/extensions/ILevelExtension",
+    "appeng/shim/neoforged/neoforge/attachment/IAttachmentHolder"
+  ],
+  "net/minecraft/world/level/LevelReader": [
+    "appeng/shim/neoforged/neoforge/common/extensions/ILevelReaderExtension"
+  ],
+  "net/minecraft/world/level/ServerExplosion": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IServerExplosionExtension"
+  ],
+  "net/minecraft/world/level/TicketStorage": [
+    "appeng/shim/neoforged/neoforge/common/extensions/ITicketStorageExtension"
+  ],
+  "net/minecraft/world/level/biome/Biome": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/IBiomeExtension"
+  ],
+  "net/minecraft/world/level/block/Block": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IBlockExtension"
+  ],
+  "net/minecraft/world/level/block/BucketPickup": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IBucketPickupExtension"
+  ],
+  "net/minecraft/world/level/block/entity/BlockEntity": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IBlockEntityExtension",
+    "appeng/shim/neoforged/neoforge/attachment/IAttachmentHolder"
+  ],
+  "net/minecraft/world/level/block/state/BlockState": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IBlockStateExtension"
+  ],
+  "net/minecraft/world/level/chunk/ChunkAccess": [
+    "appeng/shim/neoforged/neoforge/attachment/IAttachmentHolder"
+  ],
+  "net/minecraft/world/level/material/Fluid": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IFluidExtension"
+  ],
+  "net/minecraft/world/level/material/FluidState": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IFluidStateExtension"
+  ],
+  "net/minecraft/world/level/storage/ValueInput": [
+    "appeng/shim/neoforged/neoforge/common/extensions/ValueInputExtension"
+  ],
+  "net/minecraft/world/level/storage/ValueOutput": [
+    "appeng/shim/neoforged/neoforge/common/extensions/ValueOutputExtension"
+  ]
+}

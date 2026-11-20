@@ -1,0 +1,110 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+    id 'com.gradleup.shadow'
+}
+
+// Fabric-only implementation of the subset of NeoForge APIs that AE2's code uses (see docs/fabric-port.md).
+// Derived from the NeoForge shim of the Mekanism Fabric port (relocated from mekanism.shim.* to appeng.shim.*).
+// Most classes are copied (and where necessary adapted) from NeoForge, and are licensed under the LGPL-2.1-only
+// (see LICENSE-NeoForge.txt). This project only compiles against vanilla Minecraft; anything that needs to call into
+// Fabric goes through the service interfaces in appeng.shim.neoforged.neoforge.shim, which are implemented by :fabric.
+// On NeoForge, the real NeoForge classes are used instead and this project is not included.
+// The classes live in appeng.shim.neoforged.* (NeoForge's net.neoforged.* packages relocated), and the libraries are
+// shaded into the jar and relocated as well (see shadowJar), so neither can clash with another mod's NeoForge shim or
+// Sinytra Connector's NeoForge classes. :fabric rewrites AE2's references to these classes when copying its sources
+// (see relocateShimReferences in fabric/build.gradle).
+
+// The group is part of the mod id Loom generates for the nested jar (ae2_shim)
+group = 'ae2'
+base.archivesName = 'ae2-neoforge-shim'
+version = rootProject.version
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of("${java_version}")
+}
+
+// Repositories come from settings.gradle (dependencyResolutionManagement)
+
+neoForge {
+    neoFormVersion = neo_form_version
+    // The copied NeoForge code relies on NeoForge's access transformers
+    accessTransformers.from(
+            'src/main/resources/META-INF/shim-accesstransformer.cfg',
+            'src/main/resources/META-INF/neoforge-accesstransformer.cfg',
+            'src/main/resources/META-INF/neoforge-accesstransformergenerated.cfg'
+    )
+    interfaceInjectionData.from('src/main/resources/META-INF/shim-injected-interfaces.json')
+}
+
+// Libraries shaded into the shim jar (relocated into appeng.shim.*, see shadowJar)
+def shadeConfig = configurations.create('shade') {
+    canBeConsumed = false
+    transitive = false
+}
+configurations.named('compileOnly') { extendsFrom(shadeConfig) }
+
+dependencies {
+    // The NeoForge event bus is a standalone library, so we can just use it directly on Fabric as well
+    shade('net.neoforged:bus:8.0.5')
+    shade('net.jodah:typetools:0.6.3')
+    // Used by FML's version APIs
+    shade('org.apache.maven:maven-artifact:3.9.11')
+    // NeoForge's config API is provided on Fabric by Forge Config API Port (https://github.com/Fuzss/forgeconfigapiport)
+    compileOnlyApi("fuzs.forgeconfigapiport:forgeconfigapiport-fabric:${forge_config_api_port_version}") {
+        transitive = false
+    }
+    compileOnlyApi('com.electronwill.night-config:core:3.8.4')
+    compileOnlyApi('com.electronwill.night-config:toml:3.8.4')
+    // Used by FML's APIs; ASM is provided by the loader at runtime
+    compileOnlyApi('org.ow2.asm:asm:9.8')
+    compileOnly('org.jspecify:jspecify:1.0.0')
+    compileOnly('org.jetbrains:annotations:26.0.2')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-parameters', '-Xmaxerrs', '2000'])
+}
+
+tasks.withType(Jar).configureEach {
+    from('LICENSE-NeoForge.txt')
+}
+
+// The shim jar with the libraries relocated into it. Their packages are AE2 specific, so another mod's copy of a
+// library can't replace ours
+def shadowJar = tasks.named('shadowJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    archiveClassifier = ''
+    configurations = [shadeConfig]
+    relocate('net.neoforged.bus', 'appeng.shim.neoforged.bus')
+    relocate('net.jodah.typetools', 'appeng.shim.lib.typetools')
+    relocate('org.apache.maven', 'appeng.shim.lib.maven')
+    exclude('META-INF/maven/**', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE', 'META-INF/NOTICE')
+}
+tasks.named('jar', Jar) {
+    archiveClassifier = 'plain'
+}
+tasks.named('assemble') { dependsOn(shadowJar) }
+
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements'].each { variant ->
+    configurations.named(variant) {
+        attributes {
+            attribute(loaderAttribute, 'common')
+        }
+        // Consumers (:fabric) get the shaded jar, also for compiling (no classes directory variant, which would lack
+        // the relocated libraries)
+        outgoing.artifacts.clear()
+        outgoing.variants.clear()
+        outgoing.artifact(shadowJar)
+    }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant ->
+        configurations.named(variant) {
+            attributes {
+                attribute(loaderAttribute, 'common')
+            }
+        }
+    }
+}

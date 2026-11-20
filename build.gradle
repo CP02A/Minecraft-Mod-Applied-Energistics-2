@@ -21,6 +21,9 @@ plugins {
     id 'maven-publish'
     id 'signing'
     id 'com.diffplug.spotless'
+    // Fabric port (docs/fabric-port.md): loaded here so that all projects share one classloader for the plugins
+    id 'net.fabricmc.fabric-loom' apply false
+    id 'com.gradleup.shadow' apply false
 }
 
 apply plugin: ProjectDefaultsPlugin
