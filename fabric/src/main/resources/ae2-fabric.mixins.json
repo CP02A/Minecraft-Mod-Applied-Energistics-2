@@ -69,7 +69,12 @@
     "hooks.RegistryLoadTaskMixin",
     "hooks.SupportsEnchantmentMixin",
     "hooks.TntBlockMixin",
-    "hooks.WalkNodeEvaluatorMixin"
+    "hooks.WalkNodeEvaluatorMixin",
+    "hooks.GiveGiftToHeroMixin",
+    "hooks.MinecraftServerThreadGroupMixin",
+    "hooks.RegistryDataLoaderGameTestMixin",
+    "hooks.RegistryLoadTaskAccessor",
+    "hooks.SavedDataStorageMixin"
   ],
   "client": [
     "client.BlockColorsMixin",

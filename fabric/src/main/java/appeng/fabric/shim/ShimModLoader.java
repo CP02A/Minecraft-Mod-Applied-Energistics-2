@@ -70,6 +70,7 @@ import appeng.shim.neoforged.neoforge.registries.NewRegistryEvent;
 import appeng.shim.neoforged.neoforge.registries.RegisterEvent;
 import appeng.shim.neoforged.neoforge.registries.datamaps.DataMapType;
 import appeng.shim.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
+import appeng.shim.neoforged.neoforge.registries.datamaps.builtin.NeoForgeDataMaps;
 import appeng.shim.neoforged.neoforge.server.ServerLifecycleHooks;
 import appeng.shim.neoforged.neoforge.shim.ShimHooks;
 import appeng.shim.neoforged.neoforgespi.language.ModFileScanData;
@@ -119,6 +120,8 @@ public final class ShimModLoader {
         }
         loaded = true;
         NeoForgeMod.init();
+        //Creating the mod list registers it as ModList.get() (null before, like on FML)
+        FabricModList.INSTANCE.getClass();
         List<EntrypointContainer<ShimModInitializer>> entrypoints = sortByDependencies(FabricLoader.getInstance().getEntrypointContainers(ENTRYPOINT, ShimModInitializer.class));
         List<FabricModContainer> containers = new ArrayList<>();
         for (EntrypointContainer<ShimModInitializer> entrypoint : entrypoints) {
@@ -129,6 +132,7 @@ public final class ShimModLoader {
             scanData.addModFileInfo(() -> List.of(container.getModInfo()));
             FabricModList.INSTANCE.addContainer(container, scanData);
             containers.add(container);
+            ConfigEventBridge.register(container);
             LOGGER.info("Constructing NeoForge shim mod {}", container.getModId());
             entrypoint.getEntrypoint().construct(container, container.getEventBus());
         }
@@ -144,6 +148,8 @@ public final class ShimModLoader {
             registerAutomaticSubscribers(container, FabricModList.INSTANCE.getAllScanData().get(containers.indexOf(container)));
         }
         ShimModLoader.containers = List.copyOf(containers);
+        //Configs loaded while the mods were constructed (NeoForge loads them after construction, once the listeners are registered)
+        ConfigEventBridge.finishConstruction();
 
         //Registries
         NewRegistryEvent newRegistryEvent = new NewRegistryEvent();
@@ -168,7 +174,10 @@ public final class ShimModLoader {
         FabricAttachmentBackend.registerTypes();
 
         Map<ResourceKey<Registry<?>>, Map<Identifier, DataMapType<?, ?>>> dataMaps = new HashMap<>();
-        ModLoader.postEvent(new RegisterDataMapTypesEvent(dataMaps));
+        RegisterDataMapTypesEvent dataMapTypesEvent = new RegisterDataMapTypesEvent(dataMaps);
+        //NeoForge's own data maps
+        dataMapTypesEvent.register(NeoForgeDataMaps.RAID_HERO_GIFTS);
+        ModLoader.postEvent(dataMapTypesEvent);
         dataMapTypes = dataMaps;
         DataMapLoader.register();
         RecipeContentSync.register();
@@ -211,6 +220,7 @@ public final class ShimModLoader {
         });
 
         GameEventBridge.register();
+        LifecycleBridge.register();
         CreativeTabBridge.register();
 
         for (FabricModContainer container : containers) {
