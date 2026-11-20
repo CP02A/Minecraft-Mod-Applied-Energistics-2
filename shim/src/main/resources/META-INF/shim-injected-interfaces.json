@@ -215,5 +215,11 @@
   ],
   "net/minecraft/world/level/storage/ValueOutput": [
     "appeng/shim/neoforged/neoforge/common/extensions/ValueOutputExtension"
+  ],
+  "net/minecraft/data/recipes/RecipeOutput": [
+    "appeng/shim/neoforged/neoforge/common/extensions/IRecipeOutputExtension"
+  ],
+  "net/minecraft/world/item/component/CustomData": [
+    "appeng/shim/neoforged/neoforge/shim/extensions/ICustomDataExtension"
   ]
 }

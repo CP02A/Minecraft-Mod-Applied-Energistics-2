@@ -138,6 +138,9 @@
       "net/minecraft/core/component/DataComponentPatch": [
         "appeng/shim/neoforged/neoforge/shim/extensions/IDataComponentPatchExtension"
       ],
+      "net/minecraft/data/recipes/RecipeOutput": [
+        "appeng/shim/neoforged/neoforge/common/extensions/IRecipeOutputExtension"
+      ],
       "net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener": [
         "appeng/shim/neoforged/neoforge/shim/extensions/IServerConfigurationPacketListenerExtension"
       ],
@@ -199,6 +202,9 @@
       ],
       "net/minecraft/world/item/component/BlocksAttacks": [
         "appeng/shim/neoforged/neoforge/shim/extensions/IBlocksAttacksExtension"
+      ],
+      "net/minecraft/world/item/component/CustomData": [
+        "appeng/shim/neoforged/neoforge/shim/extensions/ICustomDataExtension"
       ],
       "net/minecraft/world/item/component/ItemContainerContents": [
         "appeng/shim/neoforged/neoforge/shim/extensions/IItemContainerContentsExtension"

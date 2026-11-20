@@ -8,7 +8,9 @@ package appeng.shim.neoforged.neoforge.registries;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import appeng.shim.neoforged.neoforge.registries.callback.RegistryCallback;
 import appeng.shim.neoforged.neoforge.registries.datamaps.DataMapType;
+import appeng.shim.neoforged.neoforge.shim.ShimServices;
 import appeng.shim.neoforged.neoforge.shim.DataMapStorage;
 import org.jspecify.annotations.Nullable;
 
@@ -23,6 +25,29 @@ public interface IRegistryExtension<T> extends appeng.shim.neoforged.neoforge.sh
     @SuppressWarnings("unchecked")
     default @Nullable Identifier getKeyOrNull(T element) {
         return ((Registry<T>) this).getKey(element);
+    }
+
+    /**
+     * Adds a callback to this registry.
+     * <p>
+     * Add callbacks are called for entries registered afterwards, bake callbacks once registration has completed. AE2 shim: clear callbacks are
+     * never called, as Fabric doesn't clear registries.
+     *
+     * @param callback the callback to add
+     */
+    @SuppressWarnings("unchecked")
+    default void addCallback(RegistryCallback<T> callback) {
+        ShimServices.BACKEND.addRegistryCallback((Registry<T>) this, callback);
+    }
+
+    /**
+     * Adds a lambda-implemented callback to this registry.
+     *
+     * @param type     the type of the callback to add
+     * @param callback the callback to add
+     */
+    default <C extends RegistryCallback<T>> void addCallback(Class<C> type, C callback) {
+        addCallback(callback);
     }
 
     // AE2 shim: getDataMap is inherited from IRegistryLookupExtension, as registries are also registry lookups (which would otherwise have

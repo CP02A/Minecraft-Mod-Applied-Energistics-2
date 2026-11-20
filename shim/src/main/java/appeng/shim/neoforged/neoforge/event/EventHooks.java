@@ -41,6 +41,11 @@ public class EventHooks {
         return NeoForge.EVENT_BUS.post(event).isCanceled();
     }
 
+    public static void firePlayerCraftingEvent(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.ItemStack crafted,
+          net.minecraft.world.Container craftMatrix) {
+        NeoForge.EVENT_BUS.post(new appeng.shim.neoforged.neoforge.event.entity.player.PlayerEvent.ItemCraftedEvent(player, crafted, craftMatrix));
+    }
+
     public static boolean onProjectileImpact(Projectile projectile, HitResult ray) {
         return NeoForge.EVENT_BUS.post(new ProjectileImpactEvent(projectile, ray)).isCanceled();
     }
