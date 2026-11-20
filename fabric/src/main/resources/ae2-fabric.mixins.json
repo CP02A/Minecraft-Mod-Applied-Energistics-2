@@ -69,7 +69,13 @@
     "hooks.RegistryLoadTaskMixin",
     "hooks.SupportsEnchantmentMixin",
     "hooks.TntBlockMixin",
-    "hooks.WalkNodeEvaluatorMixin"
+    "hooks.WalkNodeEvaluatorMixin",
+    "hooks.BlockStatePushReactionMixin",
+    "hooks.EnderDragonDestroyMixin",
+    "hooks.LevelNeighborChangeMixin",
+    "hooks.LivingEntityClimbableMixin",
+    "hooks.WitherBossDestroyMixin",
+    "hooks.WitherSkullDestroyMixin"
   ],
   "client": [
     "client.BlockColorsMixin",
