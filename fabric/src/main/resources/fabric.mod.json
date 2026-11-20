@@ -141,6 +141,9 @@
       "net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener": [
         "appeng/shim/neoforged/neoforge/shim/extensions/IServerConfigurationPacketListenerExtension"
       ],
+      "net/minecraft/server/level/ServerLevel": [
+        "appeng/shim/neoforged/neoforge/shim/extensions/IServerLevelExtension"
+      ],
       "net/minecraft/util/random/WeightedList$Builder": [
         "appeng/shim/neoforged/neoforge/shim/extensions/IWeightedListBuilderExtension<TE;>"
       ],
