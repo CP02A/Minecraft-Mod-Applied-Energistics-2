@@ -5,8 +5,12 @@
 
 package appeng.shim.neoforged.fml;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.function.BiFunction;
 import net.neoforged.bus.api.Event;
 import appeng.shim.neoforged.fml.event.IModBusEvent;
+import appeng.shim.neoforged.fml.event.lifecycle.ParallelDispatchEvent;
 
 /**
  * AE2 shim: The subset of FML's mod loader used by the shared code.
@@ -23,5 +27,23 @@ public final class ModLoader {
         for (ModContainer container : ModList.get().getModContainers()) {
             container.getEventBus().post(event);
         }
+    }
+
+    /**
+     * Dispatches an event to every mod with its own event instance, then runs the work the mods enqueued on the sync executor.
+     *
+     * <p>AE2 shim: FML posts the events in parallel on {@code parallelExecutor}; the shim posts them serially through that executor
+     * (direct execution with {@link ModWorkManager}), which keeps the ordering guarantees: all events are handled before the
+     * deferred work runs. {@code periodicTask} is run once after each step.
+     */
+    public static void dispatchParallelEvent(String name, Executor syncExecutor, Executor parallelExecutor, Runnable periodicTask,
+          BiFunction<ModContainer, DeferredWorkQueue, ParallelDispatchEvent> eventConstructor) {
+        DeferredWorkQueue workQueue = new DeferredWorkQueue(name);
+        for (ModContainer container : ModList.get().getModContainers()) {
+            CompletableFuture.runAsync(() -> container.getEventBus().post(eventConstructor.apply(container, workQueue)), parallelExecutor).join();
+            periodicTask.run();
+        }
+        CompletableFuture.runAsync(workQueue::runTasks, syncExecutor).join();
+        periodicTask.run();
     }
 }
