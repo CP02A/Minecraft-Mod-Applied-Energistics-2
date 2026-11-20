@@ -1,6 +1,9 @@
 package appeng.fabric.shim;
 
+import java.util.EnumSet;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -14,6 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,16 +47,29 @@ public class FabricNetworkBackend implements NetworkBackend {
      */
     private static final int MAX_PAYLOAD_SIZE = 8 * 1024 * 1024;
 
+    enum Phase {
+        PLAY,
+        CONFIGURATION
+    }
+
+    /**
+     * The phases each client-bound payload was registered for, to register client handlers for them later
+     * ({@code RegisterClientPayloadHandlersEvent}).
+     */
+    static final Map<Identifier, EnumSet<Phase>> CLIENTBOUND_PHASES = new ConcurrentHashMap<>();
+
     @Override
     @SuppressWarnings({"unchecked", "rawtypes"})
     public <T extends CustomPacketPayload> void registerPlay(Direction direction, CustomPacketPayload.Type<T> type, StreamCodec<? super RegistryFriendlyByteBuf, T> codec,
-          IPayloadHandler<T> handler, HandlerThread thread) {
+          @Nullable IPayloadHandler<T> handler, HandlerThread thread) {
         if (direction == Direction.TO_CLIENT) {
             PayloadTypeRegistry.clientboundPlay().registerLarge(type, (StreamCodec) codec, MAX_PAYLOAD_SIZE);
-            if (FMLEnvironment.getDist() == Dist.CLIENT) {
+            CLIENTBOUND_PHASES.computeIfAbsent(type.id(), id -> EnumSet.noneOf(Phase.class)).add(Phase.PLAY);
+            if (handler != null && FMLEnvironment.getDist() == Dist.CLIENT) {
                 FabricClientNetworking.registerPlay(type, handler, thread);
             }
         } else {
+            requireServerHandler(type, handler);
             PayloadTypeRegistry.serverboundPlay().registerLarge(type, (StreamCodec) codec, MAX_PAYLOAD_SIZE);
             ServerPlayNetworking.registerGlobalReceiver(type, (payload, context) -> {
                 ServerPlayer player = context.player();
@@ -64,16 +81,32 @@ public class FabricNetworkBackend implements NetworkBackend {
     @Override
     @SuppressWarnings({"unchecked", "rawtypes"})
     public <T extends CustomPacketPayload> void registerConfiguration(Direction direction, CustomPacketPayload.Type<T> type, StreamCodec<? super FriendlyByteBuf, T> codec,
-          IPayloadHandler<T> handler, HandlerThread thread) {
+          @Nullable IPayloadHandler<T> handler, HandlerThread thread) {
         if (direction == Direction.TO_CLIENT) {
             PayloadTypeRegistry.clientboundConfiguration().registerLarge(type, (StreamCodec) codec, MAX_PAYLOAD_SIZE);
-            if (FMLEnvironment.getDist() == Dist.CLIENT) {
+            CLIENTBOUND_PHASES.computeIfAbsent(type.id(), id -> EnumSet.noneOf(Phase.class)).add(Phase.CONFIGURATION);
+            if (handler != null && FMLEnvironment.getDist() == Dist.CLIENT) {
                 FabricClientNetworking.registerConfiguration(type, handler, thread);
             }
         } else {
+            requireServerHandler(type, handler);
             PayloadTypeRegistry.serverboundConfiguration().registerLarge(type, (StreamCodec) codec, MAX_PAYLOAD_SIZE);
             ServerConfigurationNetworking.registerGlobalReceiver(type, (payload, context) ->
                   handle(handler, payload, new Context(null, PacketFlow.SERVERBOUND, context.responseSender(), context.server(), thread)));
+        }
+    }
+
+    @Override
+    public <T extends CustomPacketPayload> void registerClientHandler(CustomPacketPayload.Type<T> type, HandlerThread thread, IPayloadHandler<T> handler) {
+        if (FMLEnvironment.getDist() != Dist.CLIENT) {
+            throw new IllegalStateException("Client payload handlers can only be registered on the client, for " + type.id());
+        }
+        FabricClientNetworking.registerHandler(type, thread, handler);
+    }
+
+    private static void requireServerHandler(CustomPacketPayload.Type<?> type, @Nullable IPayloadHandler<?> handler) {
+        if (handler == null) {
+            throw new IllegalArgumentException("Server-bound payload " + type.id() + " needs a handler");
         }
     }
 
@@ -124,6 +157,21 @@ public class FabricNetworkBackend implements NetworkBackend {
     public void sendToPlayersTrackingChunk(ServerLevel level, ChunkPos chunkPos, CustomPacketPayload payload) {
         for (ServerPlayer player : PlayerLookup.tracking(level, chunkPos)) {
             sendToPlayer(player, payload);
+        }
+    }
+
+    @Override
+    public void sendToPlayersNear(ServerLevel level, @Nullable ServerPlayer excluded, double x, double y, double z, double radius, CustomPacketPayload payload) {
+        //Same selection as vanilla's PlayerList#broadcast, which NeoForge uses
+        for (ServerPlayer player : PlayerLookup.level(level)) {
+            if (player != excluded) {
+                double dx = x - player.getX();
+                double dy = y - player.getY();
+                double dz = z - player.getZ();
+                if (dx * dx + dy * dy + dz * dz < radius * radius) {
+                    sendToPlayer(player, payload);
+                }
+            }
         }
     }
 

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.SequencedMap;
 import appeng.fabric.shim.FabricModContainer;
+import appeng.fabric.shim.FabricClientNetworking;
 import appeng.fabric.shim.ShimModLoader;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleGroupRegistry;
@@ -80,6 +81,8 @@ public final class ClientShimLoader {
     public static void init() {
         ClientExtensionsManager.init();
         ClientGameEventBridge.register();
+        //NeoForge's ClientNetworkRegistry#setup: client handlers of the payloads registered by RegisterPayloadHandlersEvent
+        FabricClientNetworking.registerClientPayloadHandlers();
 
         List<KeyMapping.Category> categories = new ArrayList<>();
         RegisterKeyMappingsEvent keyMappingsEvent = new RegisterKeyMappingsEvent(KeyMappingHelper::registerKeyMapping);

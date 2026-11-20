@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import appeng.shim.neoforged.neoforge.shim.ShimServices;
+import org.jspecify.annotations.Nullable;
 
 /**
  * AE2 shim: Sends payloads from the server via the loader's networking API.
@@ -31,6 +32,18 @@ public final class PacketDistributor {
         ShimServices.NETWORK.sendToPlayersInDimension(level, payload);
         for (CustomPacketPayload other : payloads) {
             ShimServices.NETWORK.sendToPlayersInDimension(level, other);
+        }
+    }
+
+    /**
+     * Send the given payload(s) to all players in the area covered by the given radius around the given coordinates
+     * in the given dimension, except the given excluded player if present
+     */
+    public static void sendToPlayersNear(ServerLevel level, @Nullable ServerPlayer excluded, double x, double y, double z, double radius,
+          CustomPacketPayload payload, CustomPacketPayload... payloads) {
+        ShimServices.NETWORK.sendToPlayersNear(level, excluded, x, y, z, radius, payload);
+        for (CustomPacketPayload other : payloads) {
+            ShimServices.NETWORK.sendToPlayersNear(level, excluded, x, y, z, radius, other);
         }
     }
 

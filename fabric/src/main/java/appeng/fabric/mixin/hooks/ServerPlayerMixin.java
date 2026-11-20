@@ -15,10 +15,24 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Sends the additional client side menu data of NeoForge's {@link appeng.shim.neoforged.neoforge.common.extensions.IMenuProviderExtension} when opening a menu.
+ * Implements NeoForge's patches of {@code ServerPlayer#openMenu}: sends the additional client side menu data of NeoForge's {@link appeng.shim.neoforged.neoforge.common.extensions.IMenuProviderExtension} when opening a menu, and
+ * honors {@code shouldTriggerClientSideContainerClosingOnOpen}.
  */
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin {
+
+    /**
+     * NeoForge's {@link appeng.shim.neoforged.neoforge.common.extensions.IMenuProviderExtension#shouldTriggerClientSideContainerClosingOnOpen()}: when it
+     * returns false, the previous menu is closed on the server only, without telling the client to close its screen (which would re-center the mouse).
+     */
+    @WrapOperation(method = "openMenu", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;closeContainer()V"))
+    private void ae2$closePreviousMenu(ServerPlayer self, Operation<Void> original, MenuProvider provider) {
+        if (provider.shouldTriggerClientSideContainerClosingOnOpen()) {
+            original.call(self);
+        } else {
+            self.doCloseContainer();
+        }
+    }
 
     @WrapOperation(method = "openMenu", at = @At(value = "INVOKE",
           target = "Lnet/minecraft/server/network/ServerGamePacketListenerImpl;send(Lnet/minecraft/network/protocol/Packet;)V"))
