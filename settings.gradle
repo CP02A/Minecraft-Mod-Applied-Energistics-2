@@ -115,6 +115,7 @@ dependencyResolutionManagement {
         mavenLocal() {
             content {
                 includeModule('org.appliedenergistics', 'guideme')
+                includeModule('org.appliedenergistics', 'guideme-fabric')
             }
         }
         maven {

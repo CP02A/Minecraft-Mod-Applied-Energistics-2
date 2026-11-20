@@ -14,13 +14,9 @@ def fabricSourceExclusions = [
         // Integrations with other mods (JEI, EMI, REI, Jade, WTHIT, TOP, Curios...): a later phase of the port
         'appeng/integration/**',
         'appeng/client/integrations/**',
-        // GuideME: until its Fabric port is available, the guidebook classes compile against the NeoForge GuideME jar
-        // (compileOnly, see dependencies) so the rest of the client code is not cut off. They fail at runtime until then.
 ]
-// TODO(fabric): AE2 resources that are not packaged on Fabric yet (GuideME services; the guidebook itself, which the
-// NeoForge jar contains as assets/ae2/ae2guide, is not added either)
+// AE2 resources that are not packaged on Fabric
 def fabricResourceExclusions = [
-        'META-INF/services/guideme.**',
         // NeoForge only
         'META-INF/accesstransformer.cfg',
         '.cache/**',
@@ -142,11 +138,10 @@ dependencies {
     }
     include("teamreborn:energy:${team_reborn_energy_version}")
 
-    // TODO(fabric): replace with the Fabric GuideME port (org.appliedenergistics:guideme-fabric, implementation +
-    // include) once it is published to mavenLocal. Compile only: AE2 only needs GuideME's API signatures.
-    compileOnly("org.appliedenergistics:guideme:${guideme_version}") {
-        transitive = false
-    }
+    // GuideME's Fabric port (../Minecraft-Mod-GuideME, branch fabric/26.3, published to mavenLocal), nested like the
+    // shim. Its own NeoForge shim lives in guideme.shim.*, so it can't clash with AE2's.
+    implementation("org.appliedenergistics:guideme-fabric:${guideme_version}")
+    include("org.appliedenergistics:guideme-fabric:${guideme_version}")
 }
 
 loom {
@@ -187,6 +182,10 @@ tasks.named('processResources', ProcessResources) {
     from(new File(ae2Src, 'main/resources'))
     from(new File(ae2Src, 'client/resources'))
     from(new File(ae2Src, 'generated/resources'))
+    // The guidebook pages, as in the NeoForge jar
+    from(rootProject.file('guidebook')) {
+        into('assets/ae2/ae2guide')
+    }
     exclude(fabricResourceExclusions)
     // The shim's biome/structure modifier registries are ae2_shim:biome_modifier and ae2_shim:structure_modifier (the
     // neoforge names could clash with other mods' NeoForge shims), so move the data/<namespace>/neoforge/<registry>/
