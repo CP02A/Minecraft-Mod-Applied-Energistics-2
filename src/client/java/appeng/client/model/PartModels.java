@@ -7,7 +7,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 
 import org.jetbrains.annotations.Nullable;
@@ -21,6 +20,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.profiling.InactiveProfiler;
+import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.fml.ModLoader;
 
 import appeng.api.implementations.parts.ICablePart;
@@ -46,14 +47,19 @@ public final class PartModels {
     public CompletableFuture<Void> reload(ResourceManager resourceManager, Executor executor) {
         var fileToIdConverter = FileToIdConverter.json("ae2/parts");
         return CompletableFuture.supplyAsync(() -> {
-            var clientParts = new HashMap<Identifier, ClientPart>();
-            SimpleJsonResourceReloadListener.scanDirectory(
-                    resourceManager,
-                    fileToIdConverter,
-                    JsonOps.INSTANCE,
-                    ClientPart.CODEC,
-                    clientParts);
-            return clientParts;
+            // Uses the listener's prepare step for scanning, which is part of both Vanilla and NeoForge's API
+            // (unlike NeoForge's static scanDirectory)
+            var scanner = new SimpleJsonResourceReloadListener<ClientPart>(ClientPart.CODEC, fileToIdConverter) {
+                Map<Identifier, ClientPart> scan() {
+                    return prepare(resourceManager, InactiveProfiler.INSTANCE);
+                }
+
+                @Override
+                protected void apply(Map<Identifier, ClientPart> preparations, ResourceManager manager,
+                        ProfilerFiller profiler) {
+                }
+            };
+            return new HashMap<>(scanner.scan());
         }, executor)
                 .thenAccept(clientParts -> {
                     this.clientParts = clientParts;
