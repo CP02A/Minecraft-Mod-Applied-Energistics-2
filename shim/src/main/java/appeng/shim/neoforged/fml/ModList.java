@@ -7,8 +7,8 @@ package appeng.shim.neoforged.fml;
 
 import java.util.List;
 import java.util.Optional;
-import appeng.shim.neoforged.neoforge.shim.ShimServices;
 import appeng.shim.neoforged.neoforgespi.language.IModInfo;
+import org.jspecify.annotations.Nullable;
 import appeng.shim.neoforged.neoforgespi.language.ModFileScanData;
 
 /**
@@ -16,8 +16,20 @@ import appeng.shim.neoforged.neoforgespi.language.ModFileScanData;
  */
 public abstract class ModList {
 
+    private static volatile @Nullable ModList instance;
+
+    protected ModList() {
+        instance = this;
+    }
+
+    /**
+     * {@return the mod list, or {@code null} if the loader has not started constructing the mods yet (like on FML)}
+     * <p>
+     * AE2 shim: The loader's mod list registers itself when it is created. Code running before that (mixin config plugins, which must not load the
+     * shim's backends and with them Minecraft classes) falls back to {@link appeng.shim.neoforged.fml.loading.FMLLoader}, as on FML.
+     */
     public static ModList get() {
-        return ShimServices.BACKEND.getModList();
+        return instance;
     }
 
     public abstract boolean isLoaded(String modId);

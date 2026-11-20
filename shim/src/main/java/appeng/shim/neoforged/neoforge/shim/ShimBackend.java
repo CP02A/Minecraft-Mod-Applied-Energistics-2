@@ -48,6 +48,13 @@ public interface ShimBackend {
     void registerRootRegistry(Registry<?> registry);
 
     /**
+     * Adds a callback to a registry ({@link appeng.shim.neoforged.neoforge.registries.IRegistryExtension#addCallback(RegistryCallback)}). Add callbacks
+     * are called for entries registered afterwards, bake callbacks once registration has completed (or immediately, if it already has). Clear
+     * callbacks are never called, as Fabric doesn't clear registries.
+     */
+    <T> void addRegistryCallback(Registry<T> registry, RegistryCallback<T> callback);
+
+    /**
      * Adds an alias to the registry so that references to {@code from} resolve to {@code to}.
      */
     <T> void addAlias(Registry<T> registry, Identifier from, Identifier to);

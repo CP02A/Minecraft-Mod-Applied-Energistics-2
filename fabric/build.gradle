@@ -14,9 +14,15 @@ def fabricSourceExclusions = [
         // Integrations with other mods (JEI, EMI, REI, Jade, WTHIT, TOP, Curios...): a later phase of the port
         'appeng/integration/**',
         'appeng/client/integrations/**',
+        // Data generation stays NeoForge only (it runs in the NeoForge dev environment, its output is in
+        // src/generated/resources). No other AE2 code references appeng.datagen
+        'appeng/datagen/**',
 ]
 // AE2 resources that are not packaged on Fabric
 def fabricResourceExclusions = [
+        // Points at appeng.integration.modules.igtooltip.TooltipProviders, which is excluded with the integrations (a
+        // ServiceLoader would fail on the missing class)
+        'META-INF/services/appeng.api.integrations.igtooltip.TooltipProvider',
         // NeoForge only
         'META-INF/accesstransformer.cfg',
         '.cache/**',
@@ -60,15 +66,31 @@ def patchedConstructorRewrites = [
 def rewritePatchedConstructors = { String line ->
     patchedConstructorRewrites.inject(line) { String l, type, factory -> l.contains('new ' + type + '(') ? l.replaceAll(/(?<![\w.])new ${type}\(/, factory + '(') : l }
 }
+// NeoForge's config API is provided by Forge Config API Port, which is still on the previous FML config API: FML 12
+// renamed the config types COMMON -> LOCAL and SERVER -> SYNCED. Only symbols without a NeoForge-neutral spelling belong
+// here.
+def configApiRewrites = [
+        (~/\bModConfig\.Type\.LOCAL\b/) : 'ModConfig.Type.COMMON',
+        (~/\bModConfig\.Type\.SYNCED\b/): 'ModConfig.Type.SERVER',
+]
+def rewriteConfigApi = { String line ->
+    if (!line.contains('ModConfig.Type.')) {
+        return line
+    }
+    configApiRewrites.each { pattern, replacement -> line = line.replaceAll(pattern, replacement) }
+    return line
+}
 // Applied to all the tasks copying AE2's sources (sync*Sources)
 tasks.withType(Sync).configureEach {
     if (name.startsWith('sync') && name.endsWith('Sources')) {
         inputs.property('relocatedShimClasses', shimClasses.sort().join(','))
         inputs.property('patchedConstructorRewrites', patchedConstructorRewrites.toString())
+        inputs.property('configApiRewrites', configApiRewrites.collect { k, v -> "${k}=${v}" }.join(','))
         exclude(fabricSourceExclusions)
         filesMatching('**/*.java') {
             filter(relocateShimReferences)
             filter(rewritePatchedConstructors)
+            filter(rewriteConfigApi)
         }
     }
 }
@@ -194,6 +216,10 @@ tasks.named('processResources', ProcessResources) {
         def matcher = details.path =~ /^data\/([^\/]+)\/neoforge\/(biome_modifier|structure_modifier)\/(.+)$/
         if (matcher.matches()) {
             details.path = "data/${matcher.group(1)}/ae2_shim/${matcher.group(2)}/${matcher.group(3)}"
+        }
+        // NeoForge's built-in data maps (e.g. raid hero gifts) are ae2_shim:<name> in the shim (see NeoForgeDataMaps)
+        if (details.path.startsWith('data/neoforge/data_maps/')) {
+            details.path = 'data/ae2_shim/data_maps/' + details.path.substring('data/neoforge/data_maps/'.length())
         }
     }
     includeEmptyDirs = false

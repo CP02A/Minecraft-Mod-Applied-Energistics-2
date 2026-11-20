@@ -51,6 +51,8 @@ public class FabricShimBackend implements ShimBackend {
 
     private static final Map<Registry<?>, RegistrySettings<?>> REGISTRY_SETTINGS = new ConcurrentHashMap<>();
     private static final List<Registry<?>> BAKE_ON_COMPLETION = new CopyOnWriteArrayList<>();
+    private static final Map<Registry<?>, List<BakeCallback<?>>> ADDED_BAKE_CALLBACKS = new ConcurrentHashMap<>();
+    private static volatile boolean registriesBaked;
     private static final Map<ResourceKey<?>, List<BakeCallback<?>>> DATAPACK_BAKE_CALLBACKS = new ConcurrentHashMap<>();
     private static final Map<ResourceKey<?>, Identifier> DATAPACK_DEFAULT_KEYS = new ConcurrentHashMap<>();
 
@@ -97,6 +99,8 @@ public class FabricShimBackend implements ShimBackend {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void bakeRegistries() {
+        registriesBaked = true;
+        ADDED_BAKE_CALLBACKS.forEach((registry, callbacks) -> callbacks.forEach(callback -> ((BakeCallback) callback).onBake(registry)));
         for (Registry<?> registry : BAKE_ON_COMPLETION) {
             RegistrySettings<?> settings = REGISTRY_SETTINGS.get(registry);
             if (settings != null) {
@@ -107,6 +111,20 @@ public class FabricShimBackend implements ShimBackend {
                 }
             }
         }
+    }
+
+    @Override
+    public <T> void addRegistryCallback(Registry<T> registry, RegistryCallback<T> callback) {
+        if (callback instanceof AddCallback<T> addCallback) {
+            registerAddCallback(registry, addCallback);
+        } else if (callback instanceof BakeCallback<T> bakeCallback) {
+            if (registriesBaked) {
+                bakeCallback.onBake(registry);
+            } else {
+                ADDED_BAKE_CALLBACKS.computeIfAbsent(registry, r -> new CopyOnWriteArrayList<>()).add(bakeCallback);
+            }
+        }
+        //Clear callbacks: Fabric doesn't clear registries
     }
 
     @Override

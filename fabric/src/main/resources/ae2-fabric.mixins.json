@@ -78,7 +78,12 @@
     "hooks.ServerEntityMixin",
     "hooks.WitherBossDestroyMixin",
     "hooks.WitherSkullDestroyMixin",
-    "hooks.MappedRegistryAliasMixin"
+    "hooks.MappedRegistryAliasMixin",
+    "hooks.GiveGiftToHeroMixin",
+    "hooks.MinecraftServerThreadGroupMixin",
+    "hooks.RegistryDataLoaderGameTestMixin",
+    "hooks.RegistryLoadTaskAccessor",
+    "hooks.SavedDataStorageMixin"
   ],
   "client": [
     "client.BakedQuadMaterialInfoMixin",

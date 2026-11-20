@@ -34,7 +34,14 @@ public final class AERecipeTypes {
             "storage_cell_disassembly");
 
     private static <T extends Recipe<?>> RecipeType<T> register(String id) {
-        RecipeType<T> type = RecipeType.simple(AppEng.makeId(id));
+        // Same as NeoForge's RecipeType.simple(Identifier), which vanilla lacks
+        var name = AppEng.makeId(id).toString();
+        RecipeType<T> type = new RecipeType<>() {
+            @Override
+            public String toString() {
+                return name;
+            }
+        };
         DR.register(id, () -> type);
         return type;
     }

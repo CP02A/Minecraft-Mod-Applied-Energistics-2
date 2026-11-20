@@ -44,7 +44,8 @@ public final class MainCreativeTab {
     private static final List<ItemDefinition<?>> itemDefs = new ArrayList<>();
 
     public static void init(Registry<CreativeModeTab> registry) {
-        var tab = CreativeModeTab.builder()
+        // Same as NeoForge's CreativeModeTab.builder(), which vanilla lacks
+        var tab = new CreativeModeTab.Builder(CreativeModeTab.Row.TOP, 0)
                 .title(GuiText.CreativeTab.text())
                 .icon(() -> AEBlocks.CONTROLLER.stack(1))
                 .displayItems(MainCreativeTab::buildDisplayItems)

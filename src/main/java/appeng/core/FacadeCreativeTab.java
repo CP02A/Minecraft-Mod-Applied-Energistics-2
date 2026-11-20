@@ -37,7 +37,8 @@ public final class FacadeCreativeTab {
     private static CreativeModeTab group;
 
     public static void init(Registry<CreativeModeTab> registry) {
-        group = CreativeModeTab.builder()
+        // Same as NeoForge's CreativeModeTab.builder(), which vanilla lacks
+        group = new CreativeModeTab.Builder(CreativeModeTab.Row.TOP, 0)
                 .title(GuiText.CreativeTabFacades.text())
                 .withTabsBefore(AECreativeTabIds.MAIN)
                 .icon(() -> {

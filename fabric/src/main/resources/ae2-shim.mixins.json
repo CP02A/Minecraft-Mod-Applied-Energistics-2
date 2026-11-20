@@ -15,6 +15,7 @@
     "DataComponentHolderShimMixin",
     "DataComponentMap_BuilderShimMixin",
     "DataComponentPatchShimMixin",
+    "RecipeOutputShimMixin",
     "ServerConfigurationPacketListenerShimMixin",
     "ServerLevelShimMixin",
     "ServerCommonPacketListenerImplShimMixin",

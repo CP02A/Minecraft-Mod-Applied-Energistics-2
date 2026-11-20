@@ -29,9 +29,10 @@ public final class InscriberTestPlots {
                 .template(patch -> patch.set(AEComponents.NAME_PRESS_NAME, Component.literal("HELLO WORLD")));
         ;
         var ironIngots = new ItemStackTemplate(Items.IRON_INGOT, 2);
-        var namedIngots = new ItemStackTemplate(Items.IRON_INGOT, 2, DataComponentPatch.builder()
-                .set(DataComponents.CUSTOM_NAME, Component.literal("HELLO WORLD"))
-                .build());
+        var namedIngots = new ItemStackTemplate(BuiltInRegistries.ITEM.wrapAsHolder(Items.IRON_INGOT), 2,
+                DataComponentPatch.builder()
+                        .set(DataComponents.CUSTOM_NAME, Component.literal("HELLO WORLD"))
+                        .build());
 
         addTest(
                 "nameplate", tests,
@@ -93,19 +94,19 @@ public final class InscriberTestPlots {
                         var inscriber = plotTestHelper.getBlockEntity(BlockPos.ZERO, InscriberBlockEntity.class);
                         var inv = inscriber.getInternalInventory();
                         plotTestHelper.check(
-                                ItemStack.isSameItemSameComponents(inv.getStackInSlot(0), expectedTopSlot),
+                                isSameItemSameComponents(inv.getStackInSlot(0), expectedTopSlot),
                                 "Top slot is not as expected",
                                 BlockPos.ZERO);
                         plotTestHelper.check(
-                                ItemStack.isSameItemSameComponents(inv.getStackInSlot(1), expectedBottomSlot),
+                                isSameItemSameComponents(inv.getStackInSlot(1), expectedBottomSlot),
                                 "Bottom slot is not as expected",
                                 BlockPos.ZERO);
                         plotTestHelper.check(
-                                ItemStack.isSameItemSameComponents(inv.getStackInSlot(2), expectedMiddleSlot),
+                                isSameItemSameComponents(inv.getStackInSlot(2), expectedMiddleSlot),
                                 "Middle slot is not as expected",
                                 BlockPos.ZERO);
                         plotTestHelper.check(
-                                ItemStack.isSameItemSameComponents(inv.getStackInSlot(3), expectedResult),
+                                isSameItemSameComponents(inv.getStackInSlot(3), expectedResult),
                                 "Result slot is not as expected",
                                 BlockPos.ZERO);
                     })
@@ -113,4 +114,10 @@ public final class InscriberTestPlots {
         });
     }
 
+    /**
+     * Same as NeoForge's {@code ItemStack.isSameItemSameComponents(ItemStack, ItemStackTemplate)}, which vanilla lacks.
+     */
+    private static boolean isSameItemSameComponents(ItemStack stack, @Nullable ItemStackTemplate template) {
+        return ItemStack.isSameItemSameComponents(stack, template == null ? ItemStack.EMPTY : template.create());
+    }
 }

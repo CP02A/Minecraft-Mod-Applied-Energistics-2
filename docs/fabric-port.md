@@ -56,7 +56,13 @@ follow Mekanism (same named class in `fabric/src/main/java`, excluded from the s
 
 `fabricSourceExclusions` / `fabricResourceExclusions` in `fabric/build.gradle`:
 
-- `appeng/integration/**`, `appeng/client/integrations/**`: mod integrations, a later phase.
+- `appeng/integration/**`, `appeng/client/integrations/**`: mod integrations, a later phase (and the
+  `META-INF/services/appeng.api.integrations.igtooltip.TooltipProvider` file pointing into them).
+- `appeng/datagen/**`: data generation stays NeoForge only (not a TODO).
+
+The only source rewrite besides the shim relocation is `ModConfig.Type.LOCAL/SYNCED` -> `COMMON/SERVER` (Forge Config
+API Port predates FML 12's renamed config types). NeoForge-added statics/constructors of vanilla classes can't be
+shimmed; AE2 uses the vanilla spelling instead (e.g. `new CreativeModeTab.Builder(Row.TOP, 0)`).
 - Everything importing `guideme.*` (GuideME is ported separately): `appeng/items/tools/GuideItem.java`,
   `appeng/client/AppEngClient.java`, `appeng/client/gui/AEBaseScreen.java`,
   `appeng/client/gui/implementations/PriorityScreen.java`, `appeng/client/gui/me/common/MEStorageScreen.java`,

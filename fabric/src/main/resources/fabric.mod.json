@@ -159,6 +159,9 @@
       "net/minecraft/core/component/DataComponentPatch": [
         "appeng/shim/neoforged/neoforge/shim/extensions/IDataComponentPatchExtension"
       ],
+      "net/minecraft/data/recipes/RecipeOutput": [
+        "appeng/shim/neoforged/neoforge/common/extensions/IRecipeOutputExtension"
+      ],
       "net/minecraft/network/protocol/configuration/ServerConfigurationPacketListener": [
         "appeng/shim/neoforged/neoforge/shim/extensions/IServerConfigurationPacketListenerExtension"
       ],
