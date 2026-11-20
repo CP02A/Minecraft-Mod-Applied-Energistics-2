@@ -80,6 +80,7 @@ public final class ClientShimLoader {
 
     public static void init() {
         ClientExtensionsManager.init();
+        ClientRegistrationBridge.initClientRegistries();
         ClientGameEventBridge.register();
         //NeoForge's ClientNetworkRegistry#setup: client handlers of the payloads registered by RegisterPayloadHandlersEvent
         FabricClientNetworking.registerClientPayloadHandlers();
@@ -148,6 +149,7 @@ public final class ClientShimLoader {
         }
 
         ModLoader.postEvent(new RegisterRenderStateModifiersEvent());
+        ClientRegistrationBridge.register();
 
         RecipeBookManager.init();
         RegisterRenderPipelinesEvent renderPipelinesEvent = new RegisterRenderPipelinesEvent((pipeline, optional) -> {
@@ -166,6 +168,7 @@ public final class ClientShimLoader {
         reloadListenersEvent.addListener(Identifier.fromNamespaceAndPath("ae2_shim", "obj_loader"), ObjLoader.INSTANCE);
         ModLoader.postEvent(reloadListenersEvent);
         reloadListenersEvent.getListeners().forEach((id, listener) -> ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(id, listener));
+        ClientRegistrationBridge.applyReloadListenerDependencies(reloadListenersEvent);
 
         FabricClientBackend.registerModelLoadingPlugin();
 

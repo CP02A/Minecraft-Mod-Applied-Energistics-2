@@ -19,6 +19,10 @@ public interface IBlockEntityRendererExtension<T extends BlockEntity> {
      * should be visible everywhere.
      *
      * @return an appropriately sized {@link AABB} for the {@link BlockEntityRenderer}
+     * @apiNote AE2 shim: Not called on Fabric, on purpose. NeoForge adds frustum culling of block entities with this box
+     *          ({@code BlockEntityRenderDispatcher#tryExtractRenderState}); vanilla only culls them with their chunk section, so
+     *          every block entity a larger box would keep visible is rendered anyway. Hooking it would add culling (and require
+     *          NeoForge's box overrides of the vanilla renderers).
      */
     default AABB getRenderBoundingBox(T blockEntity) {
         return new AABB(blockEntity.getBlockPos());

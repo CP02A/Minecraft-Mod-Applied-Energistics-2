@@ -76,6 +76,7 @@
     "BlockEntityRendererShimMixin",
     "ChestRendererShimMixin",
     "EntityRenderStateShimMixin",
+    "LevelRenderStateShimMixin",
     "TextureAtlasSpriteShimMixin",
     "ModelBakerShimMixin",
     "ModelBakery_BakingResultShimMixin",
