@@ -1,4 +1,5 @@
-// Standard commands, the same in all of the multiloader ports (see docs/fabric-port.md). Applied to the root project.
+// Standard commands, the same in all of the multiloader ports (see docs/testing.md, "Standard Gradle commands").
+// Applied to the root project.
 
 // The release NeoForge jar (the root project's jar) in build/dist/neoforge
 def copyNeoForgeReleaseJars = tasks.register('copyNeoForgeReleaseJars', Sync) {
@@ -19,15 +20,49 @@ tasks.register('buildFabric') {
     dependsOn(':fabric:copyReleaseJars')
 }
 
-// TODO(fabric): add the Fabric game test server (and other window-less tests) once the Fabric build compiles
-tasks.register('nonUiTest') {
-    group = 'standard'
-    description = 'Runs all tests that need no window: unit tests, verification checks (incl. the Fabric isolation checks) and the NeoForge game test server (JUnit XML in */build/test-results)'
-    dependsOn(':check', ':shim:check', ':fabric:check', ':runGametest')
+// Checks without a window (each project's check: unit tests, spotless, resource validation, the Fabric isolation checks)
+def nonUiCheckTasks = [':check', ':shim:build', ':fabric:check', ':fabric:checkCompatInjectedInterfaces']
+// Headless server runs, in this order (each boots its own Minecraft server). Tasks that don't exist (yet) are skipped:
+// :fabric:runGametest and :fabric:runCompatGametest come with the Fabric server game tests.
+def headlessRunTasks = [
+        ':fabric:runGametest',
+        ':fabric:runCompatGametest',
+        ':fabric:runCompatServer',
+        // NeoForge game test server (ModDevGradle's "gametest" run)
+        ':runGametest',
+]
+// Client game tests (open a window). :fabric:runClientGametest comes with the Fabric client game tests.
+def uiRunTasks = [
+        ':fabric:runClientGametest',
+]
+
+// Depends on the tasks of the list that exist once all projects are configured, so this works before the optional
+// tasks exist
+def dependOnExisting = { Task task, List<String> paths ->
+    task.dependsOn(provider { paths.findAll { tasks.findByPath(it) != null } })
 }
 
-// TODO(fabric): add the Fabric client game tests once they exist
+tasks.register('nonUiTest') {
+    group = 'standard'
+    description = 'Runs every test that needs no window: checks and unit tests of all projects, the Fabric and NeoForge game test servers and the Fabric compat launch (JUnit XML in */build/test-results). Add --continue to run everything after a failure'
+    dependsOn(nonUiCheckTasks)
+    dependOnExisting(it, headlessRunTasks)
+}
+
 tasks.register('uiTest') {
     group = 'standard'
-    description = 'Runs all client game tests (UI tests). There are none yet'
+    description = 'Runs the Fabric client game tests (opens the game window)'
+    dependOnExisting(it, uiRunTasks)
+    doLast {
+        if (uiRunTasks.every { tasks.findByPath(it) == null }) {
+            logger.warn('uiTest: none of {} exists yet', uiRunTasks)
+        }
+    }
+}
+
+// Run order: the checks first, then one server after another
+gradle.projectsEvaluated {
+    def existing = headlessRunTasks.findAll { tasks.findByPath(it) != null }
+    existing.each { path -> tasks.findByPath(path).mustRunAfter(nonUiCheckTasks) }
+    [existing, existing.drop(1)].transpose().each { before, after -> tasks.findByPath(after).mustRunAfter(before) }
 }

@@ -230,6 +230,10 @@ loom {
             setConfigName('Fabric Server')
             ideConfigGenerated(true)
             runDir('runs/server')
+            // Dev launch smoke test: stop the server once it has started (AE2Fabric, appeng.fabric.stopAfterStart)
+            if (providers.gradleProperty('ae2StopAfterStart').isPresent()) {
+                vmArg('-Dappeng.fabric.stopAfterStart=true')
+            }
         }
         // Server game tests (runGametest): see the "Server game tests" block at the end
         gametest {
@@ -238,6 +242,9 @@ loom {
             ideConfigGenerated(false)
             runDir('runs/gametest')
             source(sourceSets.gametest)
+            // In the run (not only the task) so runCompatGametest inherits them
+            vmArg('-Dappeng.tests=true')
+            vmArg('-Dfabric-api.gametest')
         }
     }
 }
@@ -389,8 +396,6 @@ tasks.named('runGametest', JavaExec) {
     def runDir = file('runs/gametest')
     outputs.file(reportFile)
     outputs.upToDateWhen { false }
-    systemProperty('appeng.tests', 'true')
-    systemProperty('fabric-api.gametest', 'true')
     systemProperty('fabric-api.gametest.report-file', reportFile.absolutePath)
     if (project.hasProperty('ae2.gametest.filter')) {
         systemProperty('fabric-api.gametest.filter', project.property('ae2.gametest.filter'))
@@ -402,3 +407,6 @@ tasks.named('runGametest', JavaExec) {
         new File(runDir, 'world').deleteDir()
     }
 }
+
+// Compat launches with other mods (:fabric:runCompatServer, :fabric:runCompatGametest; docs/testing.md)
+apply from: 'compat-launch.gradle'

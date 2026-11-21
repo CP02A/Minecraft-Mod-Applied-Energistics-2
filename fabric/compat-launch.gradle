@@ -1,0 +1,212 @@
+// Compat launches (docs/testing.md, "Compat launches"), applied by fabric/build.gradle.
+//
+// :fabric:runCompatServer starts a dedicated dev server with AE2 plus other NeoForge-shim Fabric ports and common
+// mixin-heavy Fabric mods, stops it once it has started (appeng.fabric.stopAfterStart, see AE2Fabric) and checks its
+// log (checkCompatServerLog, buildSrc appengbuild.CheckLaunchLogTask): fails on a crash, a server that didn't start, or
+// an error or mixin/duplicate/registry warning that involves AE2. Report: build/reports/compatServer/report.txt.
+// :fabric:runCompatGametest (only once the Fabric gametest source set and run exist) runs AE2's Fabric game tests with
+// the same mods. The extra mods are only on the compat runs' classpath (own source sets), never dependencies of the
+// published jar.
+
+// Common Fabric 26.3 mods that mixin into the same vanilla classes or bring their own multiloader event layers (the set
+// Ender IO's compat launch uses): Create Fly, Lithium (entities, levels, hoppers), FerriteCore (block states),
+// Alternate Current (redstone updates), Architectury, Balm, Puzzles Lib, Collective, GeckoLib, TerraBlender. Modrinth
+// version ids where the version number is the same for several loaders.
+def compatMods = configurations.create('compatMods') {
+    canBeConsumed = false
+    transitive = false
+}
+def compatModrinthMods = [
+        'maven.modrinth:create-fly:26.3-6.0.9-2',
+        'maven.modrinth:lithium:mc26.3-0.26.3-fabric',
+        'maven.modrinth:ferrite-core:9.0.0-fabric',
+        'maven.modrinth:alternate-current:mc26.3-1.9.0',
+        'maven.modrinth:architectury-api:22.0.5+fabric',
+        'maven.modrinth:balm:26.3.0.3+fabric-26.3',
+        'maven.modrinth:puzzles-lib:b1UA02v8', // 26.3.17 (Fabric)
+        'maven.modrinth:collective:26.3.0-8.86-fabric+forge+neo',
+        'maven.modrinth:geckolib:kSxHvs99', // 5.5.7 (Fabric)
+        'maven.modrinth:terrablender:xirJYe1V', // 26.3.0.0.9 (Fabric)
+]
+compatModrinthMods.each { dependencies.add('compatMods', it) }
+
+// Other Fabric ports with their own NeoForge shim (isolation rule 8). They aren't published to a Maven repository, so
+// their built jars are taken from the sibling checkouts (the newest matching jar of each), if present. The folder that
+// holds the checkouts is found by walking up from this repository (works from git worktrees too); override it with
+// -Pae2CompatSiblingDir=<dir>, or leave the siblings out with -Pae2CompatNoSiblings. GuideME's port is not listed: AE2
+// depends on it anyway (nested in AE2's jar). Missing jars are skipped and listed in the report.
+//
+// Mekanism is left out unless -Pae2CompatWithMekanism is set: its shim injects the same NeoForge extension interfaces
+// with the same default methods into the same vanilla classes (e.g. IEntityTypeBuilderExtension#setTrackingRange on
+// EntityType.Builder), so the JVM throws IncompatibleClassChangeError as soon as one of them is called, and both ports
+// add the same Fabric API hook methods via mixins (FabricItem#allowComponentsUpdateAnimation...), so one port's hooks
+// are skipped. See docs/testing.md, "Known incompatibilities". checkCompatInjectedInterfaces lists the conflicts.
+def compatWithMekanism = providers.gradleProperty('ae2CompatWithMekanism').isPresent()
+def compatSiblingJars = [
+        // label, repository folder, folder of the jars in it, jar name pattern, included by default
+        ['Mekanism', 'Minecraft-Mod-Mekanism', 'fabric/build/libs', ~/Mekanism-fabric-.*\.homebaked\.jar/, compatWithMekanism],
+        ['Mekanism Generators', 'Minecraft-Mod-Mekanism', 'fabric/build/libs', ~/MekanismGenerators-fabric-.*\.homebaked\.jar/, compatWithMekanism],
+        ['Mekanism Tools', 'Minecraft-Mod-Mekanism', 'fabric/build/libs', ~/MekanismTools-fabric-.*\.homebaked\.jar/, compatWithMekanism],
+        ['Mekanism Additions', 'Minecraft-Mod-Mekanism', 'fabric/build/libs', ~/MekanismAdditions-fabric-.*\.homebaked\.jar/, compatWithMekanism],
+        ['Ender IO (EnderCore nested)', 'Minecraft-Mod-EnderIO', 'enderio-fabric/build/libs', ~/enderio-fabric-.*(?<!-sources)\.jar/, true],
+        ['Titanium', 'Minecraft-Mod-Titanium', 'fabric/build/libs', ~/titanium-fabric-.*(?<!-sources)\.jar/, true],
+        ['Industrial Foregoing', 'Minecraft-Mod-Industrial-Foregoing', 'fabric/build/libs', ~/industrialforegoing-fabric-.*(?<!-sources)\.jar/, true],
+        ['MineColonies (Structurize, BlockUI, Domum Ornamentum merged)', 'Minecraft-Mod-Minecolonies', 'build/libs', ~/minecolonies-fabric-.*(?<!-sources)\.jar/, true],
+]
+def compatSiblingFound = []
+def compatSiblingMissing = []
+def compatSiblingJarFiles = []
+if (!providers.gradleProperty('ae2CompatNoSiblings').isPresent()) {
+    File siblingDir = null
+    if (providers.gradleProperty('ae2CompatSiblingDir').isPresent()) {
+        siblingDir = file(providers.gradleProperty('ae2CompatSiblingDir').get())
+    } else {
+        def repos = compatSiblingJars.collect { it[1] } as Set
+        for (def dir = rootProject.rootDir.parentFile; dir != null && siblingDir == null; dir = dir.parentFile) {
+            if (repos.any { new File(dir, it).isDirectory() }) {
+                siblingDir = dir
+            }
+        }
+    }
+    compatSiblingJars.each { label, repo, libs, pattern, included ->
+        if (!included) {
+            compatSiblingMissing << "LEFT OUT ${label}: known incompatibility (see docs/testing.md)".toString()
+            return
+        }
+        def libsDir = siblingDir == null ? null : new File(siblingDir, "${repo}/${libs}")
+        def jar = libsDir?.listFiles()?.findAll { it.isFile() && it.name ==~ pattern }?.max { it.lastModified() }
+        if (jar != null) {
+            compatSiblingFound << "${label}: ${jar}".toString()
+            dependencies.add('compatMods', files(jar))
+            compatSiblingJarFiles << jar
+        } else {
+            compatSiblingMissing << "MISSING ${label}: no ${pattern} in ${libsDir ?: repo + '/' + libs} (not built or not checked out next to AE2)".toString()
+        }
+    }
+}
+def compatExtraMods = compatModrinthMods + compatSiblingFound + compatSiblingMissing
+
+// checkInjectedInterfaces with the sibling ports of the compat set added: finds default methods of AE2's injected
+// interfaces that clash with another port's shim (IncompatibleClassChangeError at runtime). Not part of check, as it
+// depends on the sibling checkouts; part of nonUiTest.
+tasks.register('checkCompatInjectedInterfaces', Exec) {
+    group = 'verification'
+    description = 'Checks AE2\'s injected interfaces against the other NeoForge-shim ports of the compat launch'
+    def baseArgs = layout.buildDirectory.file('checkInjectedInterfaces.args')
+    def argFile = layout.buildDirectory.file('checkCompatInjectedInterfaces.args')
+    def marker = layout.buildDirectory.file('checkCompatInjectedInterfaces.txt')
+    def script = file('check_injected_interfaces.py')
+    def siblingJars = compatSiblingJarFiles.collect { it.absolutePath }
+    dependsOn(tasks.named('checkInjectedInterfaces'))
+    inputs.file(baseArgs)
+    inputs.files(compatSiblingJarFiles)
+    inputs.file(script)
+    outputs.file(marker)
+    executable = System.getenv('PYTHON') ?: 'python'
+    doFirst {
+        def file = argFile.get().asFile
+        file.text = baseArgs.get().asFile.text + siblingJars.collect { it + '\n' }.join('')
+        args('-I', script.absolutePath, '@' + file.absolutePath)
+    }
+    doLast {
+        marker.get().asFile.text = "No conflicting injected default methods with ${siblingJars}\n"
+    }
+}
+
+sourceSets {
+    // No sources: AE2's runtime classpath plus the compat mods
+    compat {
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output + compatMods
+    }
+}
+
+def compatServerDir = file('runs/compatServer')
+def compatGametestDir = file('runs/compatGametest')
+// Its own port, so that it can run next to other dev servers (25565). -Pae2CompatServerPort=<port> to change it
+def compatServerPort = providers.gradleProperty('ae2CompatServerPort').getOrElse('25587')
+
+loom {
+    runs {
+        compatServer {
+            server()
+            source(sourceSets.compat)
+            setConfigName('Fabric Compat Server')
+            ideConfigGenerated(false)
+            runDir('runs/compatServer')
+            vmArg('-Dappeng.fabric.stopAfterStart=true')
+        }
+    }
+}
+
+// Accepts the EULA (approved for the dev run folders) and sets the server port before a compat run
+def prepareCompatRunDir = { File dir ->
+    dir.mkdirs()
+    new File(dir, 'eula.txt').text = 'eula=true\n'
+    def props = new File(dir, 'server.properties')
+    def lines = props.isFile() ? props.readLines().findAll { !it.startsWith('server-port=') } : []
+    lines << "server-port=${compatServerPort}".toString()
+    props.text = lines.join('\n') + '\n'
+}
+
+def compatLogIds = ['ae2', 'appeng', 'ae2_shim', 'ae2.mixins.json', 'ae2-fabric.mixins.json', 'ae2-shim.mixins.json',
+                    'ae2.accesswidener']
+// Entries that mention AE2 but are known to be harmless (reported as findings): vanilla logs an error for every empty
+// built-in registry, and AE2 registers no entity data serializers (same with AE2 alone, and for GuideME's shim)
+def compatKnownFindings = [/Registry 'ae2_shim:entity_data_serializers' was empty after loading/]
+
+def checkCompatServerLog = tasks.register('checkCompatServerLog', appengbuild.CheckLaunchLogTask) {
+    logFile = new File(compatServerDir, 'logs/latest.log')
+    ownIds = compatLogIds
+    startedMarker = 'ae2: server started, stopping'
+    extraMods = compatExtraMods
+    knownFindings = compatKnownFindings
+    reportFile = layout.buildDirectory.file('reports/compatServer/report.txt')
+}
+tasks.matching { it.name == 'runCompatServer' }.configureEach {
+    group = 'verification'
+    description = 'Starts a dev server with AE2 and other mods, stops it once started and checks its log'
+    doFirst {
+        // A fresh world and log each time
+        new File(compatServerDir, 'world').deleteDir()
+        new File(compatServerDir, 'logs/latest.log').delete()
+        prepareCompatRunDir(compatServerDir)
+    }
+    finalizedBy(checkCompatServerLog)
+}
+
+// AE2's Fabric game tests with the compat mods: only once the gametest source set and the gametest run exist (added by
+// the Fabric test round). The run copies the gametest run's settings.
+sourceSets.matching { it.name == 'gametest' }.all { gametestSourceSet ->
+    sourceSets.create('compatGametest') {
+        runtimeClasspath += gametestSourceSet.runtimeClasspath + gametestSourceSet.output + compatMods
+    }
+}
+loom.runs.matching { it.name == 'gametest' }.all { gametestRun ->
+    loom.runs.create('compatGametest') {
+        inherit(gametestRun)
+        source(sourceSets.compatGametest)
+        setConfigName('Fabric Compat Game Test Server')
+        ideConfigGenerated(false)
+        runDir('runs/compatGametest')
+        // The last -D of a property wins: the report of this run goes to its own file
+        vmArg("-Dfabric-api.gametest.report-file=${layout.buildDirectory.file('test-results/compatGametest/TEST-compatGametest.xml').get().asFile}")
+    }
+    def checkCompatGametestLog = tasks.register('checkCompatGametestLog', appengbuild.CheckLaunchLogTask) {
+        logFile = new File(compatGametestDir, 'logs/latest.log')
+        ownIds = compatLogIds
+        startedMarker = 'required tests passed'
+        extraMods = compatExtraMods
+        knownFindings = compatKnownFindings
+        reportFile = layout.buildDirectory.file('reports/compatGametest/report.txt')
+    }
+    tasks.matching { it.name == 'runCompatGametest' }.configureEach {
+        group = 'verification'
+        description = 'Runs AE2\'s Fabric game tests with the compat mods loaded and checks the log'
+        doFirst {
+            new File(compatGametestDir, 'world').deleteDir()
+            new File(compatGametestDir, 'logs/latest.log').delete()
+            prepareCompatRunDir(compatGametestDir)
+        }
+        finalizedBy(checkCompatGametestLog)
+    }
+}
