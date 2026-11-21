@@ -13,8 +13,7 @@ def ae2Src = rootProject.file('src')
 def fabricSourceExclusions = [
         // Integrations with other mods: only the modules that need another mod's API. The mod-neutral parts
         // (Integrations, abstraction, igtooltip, itemlists, Curios access) are compiled.
-        // JEI and Jade are compiled (see "Integrations" below). AE2 has no REI module since 26.1, only its public API
-        // (appeng.api.integrations.rei), which is compiled.
+        // JEI, Jade and REI are compiled (see "Integrations" below)
         // No Fabric 26.3 builds of these mods
         'appeng/integration/modules/wthit/**',
         'appeng/integration/modules/theoneprobe/**',
@@ -40,8 +39,10 @@ def fabricResourceExclusions = [
 // - JEI's Fabric fluid ingredient is FabricTypes.FLUID_STACK (IJeiFluidIngredient: FluidVariant + droplets) instead of
 //   NeoForgeTypes.FLUID_STACK (FluidStack, mB). The two classes typed on it are replaced by Fabric versions with the same
 //   name in src/main/java (excluded from the sync), and the remaining NeoForgeTypes references are rewritten.
-// REI: AE2's REI module was removed in 26.1 (only appeng.api.integrations.rei is left), so there is no REI plugin to
-// register; -PwithRei only adds REI to the dev runs.
+// REI: AE2 removed its REI module in 26.1 (only the API appeng.api.integrations.rei is left; NeoForge excludes the old
+// paths as "TODO 1.21.11"). The module is restored Fabric-only in src/main/java (appeng/integration/modules/rei,
+// appeng/client/integration/rei) and ported to REI 26.3, registered through REI's "rei_client" entrypoint. Its displays
+// are built client side from the recipes AE2 syncs (not REI 26's server-side displays), so they have no serializers.
 // Dev runs: -PwithIntegrations adds JEI and Jade to runClient/runServer, -PwithRei adds REI (and Jade) instead of JEI.
 fabricSourceExclusions.addAll([
         'appeng/client/integrations/jei/FluidIngredientConverter.java',
@@ -63,9 +64,14 @@ def withIntegrations = providers.gradleProperty('withIntegrations').isPresent()
 def withRei = providers.gradleProperty('withRei').isPresent()
 dependencies {
     compileOnly("mezz.jei:jei-${minecraft_version}-fabric-api:${jei_fabric_version}")
-    compileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_fabric_version}") {
+    // All of REI (API, default plugin) with Architectury and Cloth (FluidStack, Point/Rectangle) for the REI plugin
+    compileOnly("me.shedaniel:RoughlyEnoughItems-fabric:${rei_fabric_version}") {
         transitive = false
     }
+    compileOnly("dev.architectury:architectury-fabric:${architectury_fabric_version}") {
+        transitive = false
+    }
+    compileOnly("me.shedaniel.cloth:basic-math:${cloth_basic_math_version}")
     compileOnly("maven.modrinth:jade:${jade_fabric_version}")
     // Dev runs only (never part of the jar or the default runs). JEI and REI are not meant to run together
     if (withIntegrations || withRei) {

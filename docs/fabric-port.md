@@ -56,8 +56,8 @@ follow Mekanism (same named class in `fabric/src/main/java`, excluded from the s
 
 `fabricSourceExclusions` / `fabricResourceExclusions` in `fabric/build.gradle`:
 
-- `appeng/integration/**`, `appeng/client/integrations/**`: mod integrations, a later phase (and the
-  `META-INF/services/appeng.api.integrations.igtooltip.TooltipProvider` file pointing into them).
+- Mod integrations without a Fabric 26.3 build of the mod: WTHIT, The One Probe, EMI, Curios' entrypoint. JEI, Jade
+  and REI are compiled (see "Integrations").
 - `appeng/datagen/**`: data generation stays NeoForge only (not a TODO).
 
 The only source rewrite besides the shim relocation is `ModConfig.Type.LOCAL/SYNCED` -> `COMMON/SERVER` (Forge Config
@@ -71,6 +71,40 @@ shimmed; AE2 uses the vanilla spelling instead (e.g. `new CreativeModeTab.Builde
 
 Excluding `AEBaseScreen` breaks every screen (they all extend it), and `AppEngClient` everything that calls it,
 including `AE2ShimClientMod`. These errors go away once GuideME is back.
+
+## Integrations
+
+JEI, Jade and REI are optional (isolation rule 8): compiled against the mods' Fabric builds (`compileOnly`, never
+nested) and only loaded through the mods' own Fabric entrypoints in `fabric.mod.json`, so AE2 runs without them. Build
+logic: the commented region "Integrations" in `fabric/build.gradle`; versions in `gradle.properties`.
+
+| Mod | Version | Entrypoint -> class | Sources |
+|-----|---------|---------------------|---------|
+| JEI | `jei_fabric_version` 31.18.0.120 | `jei_mod_plugin` -> `appeng.client.integrations.jei.JEIPlugin` | AE2's `appeng/client/integrations/jei`, synced. JEI's Fabric fluid ingredient is `FabricTypes.FLUID_STACK` (`IJeiFluidIngredient`, FluidVariant + droplets): `FluidIngredientConverter` and `FluidBlockRenderer` are replaced by Fabric versions in `fabric/src/main/java` (excluded from the sync), and `NeoForgeTypes.FLUID_STACK` is rewritten to `FabricTypes.FLUID_STACK` while syncing |
+| Jade | `jade_fabric_version` 26.3.5+fabric | `jade` -> `appeng.integration.modules.jade.JadeModule` | AE2's `appeng/integration/modules/jade` and `igtooltip` (with its `TooltipProvider` service file), unchanged |
+| REI | `rei_fabric_version` 26.3.823 (+ Architectury 22.0.3, Cloth basic-math 0.6.1 for compiling) | `rei_client` -> `appeng.client.integration.rei.ReiClientPlugin` | Fabric only, in `fabric/src/main/java/appeng/{integration/modules,client/integration}/rei`: AE2's REI module as removed in 26.1 (`git show adf39bca8^`), ported to MC/REI 26.3 |
+
+Dev runs: `./gradlew :fabric:runClient -PwithIntegrations` adds JEI and Jade, `-PwithRei` adds REI and Jade instead
+of JEI (they shouldn't run together). Both also apply to `runServer`. Verified (log check, singleplayer world): JEI
+starts with the `ae2:core` plugin (categories, recipes, `FacadeRegistryPlugin`, gui handlers), Jade loads `JadeModule`
+on the client and the dedicated server, REI loads the `AE2` client plugin; AE2 also loads without any of them.
+
+REI, what differs from the old module / is missing:
+- REI 26 builds recipe displays on the server (`REICommonPlugin` + `DisplaySerializer`s). AE2 syncs its own recipe
+  types to the client (`AppEngClient#getRecipeMapForType`, as used by the JEI plugin), so the REI displays are added
+  client side and have no serializer (`getSerializer()` returns null): they are not persisted in REI's display
+  history/favorites.
+- No common/server plugin (the old `ReiPlugin`): its converters and item list adapter are registered by the client plugin.
+- Storage cell upgrade displays are dropped (crafting recipes aren't synced to the client in 26.x).
+- The crafting terminal transfer (`UseCraftingRecipeTransfer`) still has the old module's `TODO 1.21.4`s: it highlights
+  missing ingredients but doesn't move them. The pattern encoding transfer is unchanged.
+- Not verified in-game beyond plugin loading (no client game test opens REI yet).
+- NeoForge still excludes REI (`build.gradle`, "TODO 1.21.11"); the restored module could move back to `src/` once it
+  compiles against REI's NeoForge build (Architectury's `FluidStackHooksForge` instead of the Fabric fluid code).
+
+Screenshot scenes for the client game tests (to add with `fabric/src/clientGametest`, `-PwithIntegrations`): JEI's
+recipe view of an inscriber recipe (e.g. the logic processor), Jade's tooltip on an ME drive and on an ME controller;
+with `-PwithRei`, REI's inscriber category.
 
 ## Commands
 

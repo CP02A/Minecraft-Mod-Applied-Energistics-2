@@ -33,6 +33,9 @@
     ],
     "jade": [
       "appeng.integration.modules.jade.JadeModule"
+    ],
+    "rei_client": [
+      "appeng.client.integration.rei.ReiClientPlugin"
     ]
   },
   "depends": {
@@ -45,7 +48,8 @@
   },
   "suggests": {
     "jei": "*",
-    "jade": "*"
+    "jade": "*",
+    "roughlyenoughitems": "*"
   },
   "custom": {
     "loom:injected_interfaces": {
