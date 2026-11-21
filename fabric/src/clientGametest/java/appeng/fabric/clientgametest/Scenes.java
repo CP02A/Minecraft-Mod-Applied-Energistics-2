@@ -131,7 +131,9 @@ final class Scenes {
             }
 
             // P2P tunnels with fixed frequencies (tunnels are not placeable on dense cables)
-            plot.cable("[-4,3] 5 1", AEParts.COVERED_CABLE, AEColor.TRANSPARENT);
+            plot.cable("[-4,5] 5 1", AEParts.COVERED_CABLE, AEColor.TRANSPARENT);
+            // Powered through a riser from the parts line (frequency colours are only bright on active tunnels)
+            plot.cable("5 [2,4] 1", AEParts.COVERED_CABLE, AEColor.TRANSPARENT);
             short[] frequencies = { 0x1234, 0x0F0F, 0x7A5C, (short) 0xC0DE, 0x0001, 0x4321, (short) 0xBEEF,
                     (short) 0xFFFF };
             for (int i = 0; i < frequencies.length; i++) {
@@ -152,8 +154,23 @@ final class Scenes {
         });
         shots.check("p2p", p2p.contains("P2P") && p2pClient.contains("P2P"), "P2P tunnel exists: server " + p2p
                 + ", client " + p2pClient);
+        // The cable bus model (level-aware collectParts with the part's model data) yields the frequency quads
+        int frequencyQuads = shots.computeOnClient(mc -> {
+            var pos = shots.origin().offset(0, 5, 1);
+            var state = mc.level.getBlockState(pos);
+            var model = mc.getModelManager().getBlockStateModelSet().get(state);
+            var parts = new java.util.ArrayList<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart>();
+            model.collectParts(mc.level, pos, state, net.minecraft.util.RandomSource.create(0), parts);
+            return parts.stream().filter(p -> p.getClass().getName().contains("P2PFrequencyPartModel"))
+                    .mapToInt(p -> p.getQuads(null).size()).sum();
+        });
+        shots.check("p2p_model", frequencyQuads == 96, "P2P frequency quads in the cable bus model: "
+                + frequencyQuads + " (expected 96)");
         shots.camera(0, 3.5, -6, 0, 5);
         shots.screenshot("parts_facades_p2p");
+        // Close-up of the tunnels from behind: the frequency colours (per-vertex coloured quads) are on their back
+        shots.camera(0.5, 5.5, 3.4, 180, 0);
+        shots.screenshot("p2p_close");
     }
 
     /**
