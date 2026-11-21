@@ -9,6 +9,7 @@ import java.util.SequencedMap;
 import appeng.fabric.shim.FabricModContainer;
 import appeng.fabric.shim.FabricClientNetworking;
 import appeng.fabric.shim.ShimModLoader;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleGroupRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.AtlasRegistry;
@@ -172,9 +173,14 @@ public final class ClientShimLoader {
 
         FabricClientBackend.registerModelLoadingPlugin();
 
-        for (FabricModContainer container : ShimModLoader.getContainers()) {
-            container.getEventBus().post(new FMLClientSetupEvent(container));
-        }
-        ShimModLoader.finishClientLoading();
+        //Fabric's client entrypoints run early in Minecraft's constructor, NeoForge fires the client setup once the client's fields (item model
+        // resolver, block entity render dispatcher...) exist, which AE2's setup uses (e.g. ItemKeyRenderer). So fire it, and the IMC/load complete events
+        // after it, once the client has been constructed
+        ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+            for (FabricModContainer container : ShimModLoader.getContainers()) {
+                container.getEventBus().post(new FMLClientSetupEvent(container));
+            }
+            ShimModLoader.finishClientLoading();
+        });
     }
 }
