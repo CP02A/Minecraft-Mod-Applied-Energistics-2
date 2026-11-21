@@ -230,6 +230,50 @@ loom {
     }
 }
 
+//----------------------------------------------------------------------------------------------------------------------
+// Client game tests (runClientGametest): Fabric API's client game test API boots a client with the test mod
+// ae2_client_gametest (src/clientGametest, never part of the released jar), which builds AE2 scenes, takes screenshots
+// into runs/clientGametest/screenshots/ae2 and compares them with src/clientGametest/references. Opens a game window
+// (needs a GPU / display) and exits non-zero if a test fails. -PupdateScreenshotReferences rewrites the references,
+// -PscreenshotTests=a,b runs a subset of the scenes.
+sourceSets {
+    clientGametest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+loom {
+    mods {
+        register('ae2_client_gametest') {
+            sourceSet(sourceSets.clientGametest)
+        }
+    }
+    runs {
+        clientGametest {
+            client()
+            setConfigName('Fabric Client Game Test')
+            ideConfigGenerated(false)
+            runDir('runs/clientGametest')
+            source(sourceSets.clientGametest)
+            vmArg('-Dfabric.client.gametest')
+            vmArg('-Dappeng.tests=true')
+            vmArg("-Dae2.screenshots.references=${file('src/clientGametest/references').absolutePath}")
+            vmArg("-Dae2.screenshots.update_references=${providers.gradleProperty('updateScreenshotReferences').isPresent()}")
+            def screenshotFilter = providers.gradleProperty('screenshotTests').orNull
+            if (screenshotFilter != null) {
+                vmArg("-Dae2.screenshots.filter=${screenshotFilter}")
+            }
+            // A fixed player name: the default skin depends on it
+            programArgs('--username', 'Dev')
+            // Don't take the focus from the user's current window when the game window opens (SDL3 hint). Input, mouse
+            // grab and sound: the test mod's mixins and Fabric's client game test API
+            environmentVariable('SDL_WINDOW_ACTIVATE_WHEN_SHOWN', '0')
+        }
+    }
+}
+// End of the client game tests
+//----------------------------------------------------------------------------------------------------------------------
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     // While the port is in progress: report all errors at once. -Xmaxerrs lifts javac's limit of 100 errors, and

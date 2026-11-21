@@ -11,7 +11,7 @@
 | Injected interfaces vs. sibling ports | `fabric/compat-launch.gradle` | `./gradlew :fabric:checkCompatInjectedInterfaces` | Python 3, sibling port checkouts |
 | Fabric server game tests | `fabric/src/gametest` (added by the Fabric test round) | `./gradlew :fabric:runGametest` | nothing (headless) |
 | Fabric server game tests with the compat mods | (no sources of its own) | `./gradlew :fabric:runCompatGametest` (exists once `:fabric:runGametest` does) | nothing (headless) |
-| Fabric client game tests | `fabric/src/clientGametest` (added by the Fabric test round) | `./gradlew :fabric:runClientGametest` | a GPU / display |
+| Fabric client game tests (screenshots) | `fabric/src/clientGametest`, see `docs/fabric-port.md` "Client game tests" | `./gradlew :fabric:runClientGametest` (`-PscreenshotTests=a,b`, `-PupdateScreenshotReferences`) | a GPU / display |
 | JEI/REI/Jade on Fabric | `-PwithIntegrations` (added by the Fabric test round) | | |
 
 `./gradlew :check` runs the unit tests, the resource id validation and Spotless. Use leading colons: AE2's root
@@ -25,7 +25,7 @@ The same four commands exist in every port (run from the repository root, define
 | Command | Does |
 | --- | --- |
 | `./gradlew nonUiTest` | Every test that needs no window: `:check` (NeoForge unit tests, resource validation, Spotless), `:shim:build`, `:fabric:check` (`checkInjectedInterfaces`, `checkJarIsolation`), `:fabric:checkCompatInjectedInterfaces`, then one server after another: `:fabric:runGametest` and `:fabric:runCompatGametest` (once they exist), `:fabric:runCompatServer` (writes `eula=true` first) and the NeoForge game tests (`:runGametest`). JUnit XML: `build/test-results/**`, `fabric/build/test-results/**`. Add `--continue` to run everything even after a failure. |
-| `./gradlew uiTest` | The Fabric client game tests (`:fabric:runClientGametest`, once it exists); opens the game window. |
+| `./gradlew uiTest` | The Fabric client game tests (`:fabric:runClientGametest`); opens the game window. |
 | `./gradlew buildFabric` | The Fabric release jar (shim, GuideME, Forge Config API Port, Team Reborn Energy nested) in `build/dist/fabric/`. |
 | `./gradlew buildForge` | The NeoForge release jar in `build/dist/neoforge/`. |
 
