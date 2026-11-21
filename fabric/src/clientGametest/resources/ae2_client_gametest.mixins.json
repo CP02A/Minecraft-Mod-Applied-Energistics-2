@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "appeng.fabric.clientgametest.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "SoundEngineMixin",
+    "WindowMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

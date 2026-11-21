@@ -158,3 +158,46 @@ NeoForge's environment attributes `CUSTOM_{CLOUDS,SKYBOX,WEATHER_EFFECTS}` (spat
 is queried by id (which is what `EnvironmentAttributes.CODEC` does), unless a real `neoforge:` entry exists (another mod's
 shim). So no `neoforge:` id is registered and the data files stay shared; encoding writes the `ae2_shim:` ids
 (`appeng.fabric.shim.RegistryAliases`).
+
+## Client game tests
+
+`./gradlew :fabric:runClientGametest` (also `uiTest`) boots a Fabric client with the test mod `ae2_client_gametest`
+(`fabric/src/clientGametest`, own source set and mod id, never in the released jar) through Fabric API's client game
+test API, and exits non-zero if a check fails. It opens a window (needs a GPU/display); the test mod's mixins keep the
+sound engine off and never grab the mouse, the window doesn't take the focus (`SDL_WINDOW_ACTIVATE_WHEN_SHOWN=0`), and
+the client game test API drops real input, so the PC stays usable.
+
+The run takes a screenshot of the title screen, creates a superflat world (`setUseConsistentSettings`, player `Dev`,
+noon, no weather/mobs, HUD hidden) and runs the scenes of `Scenes` (`-PscreenshotTests=a,b` for a subset). Scenes build
+their blocks with AE2's test plot builder (`appeng.server.testworld.Plot`, as in `appeng.server.testplots`):
+
+| Scene | Screenshots | Shows / checks |
+|-------|-------------|----------------|
+| (startup) | `title_screen` | client init and resource loading without errors (not compared: panorama and splash change) |
+| `cables` | `cables` | glass, covered, smart and dense smart cables in all 17 colours (per-vertex colours) |
+| `parts` | `parts_facades_p2p`, `p2p_close` | buses, terminals, planes, monitor with its item, facades (tinted grass, glass, leaves), ME P2P tunnels with fixed frequencies; the cable bus model must yield the 96 frequency quads; the frequency colours are on the tunnels' back |
+| `storage` | `storage_chest_drive` | ME chests and drives with cells (cell models, status LEDs), energy cells |
+| `terminals` | `terminal`, `crafting_terminal` | ME and crafting terminal opened by a real right click, with items and fluids |
+| `guidebook` | `guidebook_drive` | the AE2 guide (GuideME) on the ME drive page, 3D scene included |
+| `spatial_sky` | `spatial_sky` | the spatial storage dimension: custom black skybox (`neoforge:custom_skybox` -> `ae2_shim:`), checked by pixels; the dimension has no ambient light colour, so the floor is lit with glowstone (vanilla behaviour, same on NeoForge) |
+| `key_bindings` | `hotkey_portable_cell` | `InputEvent.Key`: holding Ctrl is synchronized to the server (press and release); a hotkey bound to the portable item cell opens it |
+
+Checks per screenshot (`ScreenshotChecker`, as in the other ports): blank frame (> 98 % one colour), missing textures
+(>= 32 magenta pixels), and when `fabric/src/clientGametest/references/<name>.png` exists, more than 2 % of the pixels
+differing by more than 32 in a channel fails (diff image in `diff/<name>.png`). Every ERROR logged (plus model/texture
+loading warnings naming `ae2`) fails the scene it happened in (`LogErrorCollector`; the empty shim registries and
+vanilla's anisotropic filtering message are ignored). Output: `fabric/runs/clientGametest/screenshots/ae2/` (PNGs,
+`report.txt`). `-PupdateScreenshotReferences` rewrites the references; check them by eye before committing. The
+references were made on a Windows GPU; other GPUs/drivers may differ slightly.
+
+Client runtime fixes found by the first runs:
+
+- `ClientShimLoader` fires `FMLClientSetupEvent` (and IMC/load complete) on `ClientLifecycleEvents.CLIENT_STARTED`
+  instead of in the Fabric client entrypoint, which runs early in `Minecraft`'s constructor: AE2's client setup creates
+  `ItemKeyRenderer`, which reads `Minecraft#getItemModelResolver()` (was `null`, crashing the first frame that rendered
+  a storage monitor).
+- `KeyboardHandlerKeyInputMixin` fires `InputEvent.Key` at every `RETURN` of `keyPress` (skipping events a screen
+  consumed, like NeoForge) instead of `TAIL`: key releases return from an earlier branch, so releasing Ctrl never
+  reached AE2.
+- `LightningFXGroup`'s particle render type is named `ae2:lightning` (was `AE2_LIGHTNING`): Fabric's particle group
+  registry parses the name as an identifier and failed client initialization. NeoForge only uses the name for debugging.

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "ae2_client_gametest",
+  "version": "1.0.0",
+  "name": "AE2 Client Game Tests",
+  "description": "Client game tests (screenshots) of the AE2 Fabric port, only loaded by the runClientGametest run.",
+  "license": "LGPL-3.0-only",
+  "environment": "client",
+  "mixins": [
+    "ae2_client_gametest.mixins.json"
+  ],
+  "entrypoints": {
+    "client": [
+      "appeng.fabric.clientgametest.LogErrorCollector"
+    ],
+    "fabric-client-gametest": [
+      "appeng.fabric.clientgametest.AE2ScreenshotClientGameTest"
+    ]
+  },
+  "depends": {
+    "ae2": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

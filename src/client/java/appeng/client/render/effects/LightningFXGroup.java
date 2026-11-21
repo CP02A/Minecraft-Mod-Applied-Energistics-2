@@ -19,7 +19,7 @@ import net.minecraft.util.Mth;
 import appeng.client.render.AERenderTypes;
 
 public class LightningFXGroup extends ParticleGroup<LightningFX> {
-    // The name is a valid identifier: Fabric API's ParticleGroupRegistry parses it as one
+    // The name is an identifier: Fabric's particle group registry (used by the Fabric port) looks groups up by it
     public static ParticleRenderType GROUP = new ParticleRenderType("ae2:lightning", "AE2L");
 
     public LightningFXGroup(ParticleEngine engine) {
