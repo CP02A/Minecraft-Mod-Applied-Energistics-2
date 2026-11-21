@@ -293,7 +293,8 @@ idea {
 def checkInjectedInterfaces = tasks.register('checkInjectedInterfaces', Exec) {
     group = 'verification'
     description = 'Checks injected interfaces for conflicting default methods'
-    def shimJar = project(':shim').tasks.named('shadowJar').flatMap { it.archiveFile }
+    // The jar AE2 runs with: the injected interfaces' methods prefixed (member-prefix.gradle)
+    def shimJar = project(':shim').tasks.named('prefixShimJar').flatMap { it.outputJar }
     def mainClasses = sourceSets.main.output.classesDirs
     def mixinConfigs = fileTree('src/main/resources') { include('*.mixins.json') } + files(new File(ae2Src, 'main/resources/ae2.mixins.json'))
     def classpath = sourceSets.main.compileClasspath
@@ -311,7 +312,7 @@ def checkInjectedInterfaces = tasks.register('checkInjectedInterfaces', Exec) {
         if (minecraft == null) {
             throw new GradleException("Couldn't find the merged Minecraft jar on the compile classpath")
         }
-        def arguments = []
+        def arguments = ['--prefix', 'ae2$']
         mixinConfigs.each { arguments.addAll(['--mixin-config', it.absolutePath]) }
         mainClasses.each { arguments.addAll(['--mixin-classes', it.absolutePath]) }
         arguments.add(minecraft.absolutePath)
@@ -360,3 +361,6 @@ tasks.register('copyReleaseJars', Sync) {
 
 // Compat launches with other mods (:fabric:runCompatServer, :fabric:runCompatGametest; docs/testing.md)
 apply from: 'compat-launch.gradle'
+
+// ae2$ prefix for the members AE2 adds to vanilla classes (docs/fabric-port.md, "Member prefixing")
+apply from: 'member-prefix.gradle'

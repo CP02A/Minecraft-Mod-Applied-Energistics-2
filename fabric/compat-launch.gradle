@@ -36,12 +36,10 @@ compatModrinthMods.each { dependencies.add('compatMods', it) }
 // -Pae2CompatSiblingDir=<dir>, or leave the siblings out with -Pae2CompatNoSiblings. GuideME's port is not listed: AE2
 // depends on it anyway (nested in AE2's jar). Missing jars are skipped and listed in the report.
 //
-// Mekanism is left out unless -Pae2CompatWithMekanism is set: its shim injects the same NeoForge extension interfaces
-// with the same default methods into the same vanilla classes (e.g. IEntityTypeBuilderExtension#setTrackingRange on
-// EntityType.Builder), so the JVM throws IncompatibleClassChangeError as soon as one of them is called, and both ports
-// add the same Fabric API hook methods via mixins (FabricItem#allowComponentsUpdateAnimation...), so one port's hooks
-// are skipped. See docs/testing.md, "Known incompatibilities". checkCompatInjectedInterfaces lists the conflicts.
-def compatWithMekanism = providers.gradleProperty('ae2CompatWithMekanism').isPresent()
+// Mekanism's shim injects the same NeoForge extension interfaces as AE2's into the same vanilla classes. AE2 prefixes
+// their methods (ae2$, member-prefix.gradle), so they no longer clash (docs/fabric-port.md, "Member prefixing").
+// -Pae2CompatNoMekanism leaves Mekanism out (-Pae2CompatWithMekanism, which used to be needed, is ignored).
+def compatWithMekanism = !providers.gradleProperty('ae2CompatNoMekanism').isPresent()
 def compatSiblingJars = [
         // label, repository folder, folder of the jars in it, jar name pattern, included by default
         ['Mekanism', 'Minecraft-Mod-Mekanism', 'fabric/build/libs', ~/Mekanism-fabric-.*\.homebaked\.jar/, compatWithMekanism],
@@ -70,7 +68,7 @@ if (!providers.gradleProperty('ae2CompatNoSiblings').isPresent()) {
     }
     compatSiblingJars.each { label, repo, libs, pattern, included ->
         if (!included) {
-            compatSiblingMissing << "LEFT OUT ${label}: known incompatibility (see docs/testing.md)".toString()
+            compatSiblingMissing << "LEFT OUT ${label}: -Pae2CompatNoMekanism".toString()
             return
         }
         def libsDir = siblingDir == null ? null : new File(siblingDir, "${repo}/${libs}")

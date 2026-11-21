@@ -1,0 +1,60 @@
+// Member prefixing (docs/fabric-port.md, "Member prefixing"), applied by fabric/build.gradle.
+//
+// AE2's sources call and override the methods of the shim's injected interfaces by NeoForge's names. At runtime they
+// are ae2$<name> (isolation rule 4), so that they can't clash with another mod's NeoForge shim: :shim's prefixShimJar
+// renames them in the shim jar this project runs with and nests (shim/member-prefix.gradle), and compileJava renames
+// the declarations, overrides and call sites in this project's classes right after compiling them, before anything
+// (dev runs, jar, checks) uses them. The list of renamed methods comes from the prefixed shim jar.
+//
+// Fabric API methods can't be prefixed. NeoForge hooks that Fabric API asks for with a method of its own on a vanilla
+// class (FabricItem on Item) are bridged instead: each AE2 class overriding the NeoForge hook gets the Fabric method,
+// which calls the static helper of the same name (base#hook -> generated method @ helper class).
+def memberPrefixBridges = [
+        'net/minecraft/world/item/Item#shouldCauseReequipAnimation(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;Z)Z' +
+                ' -> allowComponentsUpdateAnimation(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z' +
+                ' @ appeng/fabric/shim/ItemHookBridges',
+        'net/minecraft/world/item/Item#shouldCauseBlockBreakReset(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z' +
+                ' -> allowContinuingBlockBreaking(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z' +
+                ' @ appeng/fabric/shim/ItemHookBridges',
+]
+
+// The prefixed shim jar (the runtime variant of :shim)
+def prefixedShimJar = configurations.named('runtimeClasspath').map { conf ->
+    conf.incoming.artifactView {
+        componentFilter { it instanceof ProjectComponentIdentifier && it.projectPath == ':shim' }
+    }.files
+}
+def memberPrefixReport = layout.buildDirectory.file('reports/memberPrefix/report.txt')
+
+tasks.named('compileJava', JavaCompile) {
+    def shimJar = files(prefixedShimJar)
+    def classesDir = destinationDirectory
+    def compileClasspath = classpath
+    def report = memberPrefixReport
+    inputs.files(shimJar).withPropertyName('memberPrefixShimJar').withNormalizer(ClasspathNormalizer)
+    inputs.property('memberPrefixBridges', memberPrefixBridges)
+    outputs.file(report).withPropertyName('memberPrefixReport')
+    doLast {
+        def jar = shimJar.singleFile
+        def list = new java.util.zip.ZipFile(jar).withCloseable { zip ->
+            def entry = zip.getEntry(appengbuild.prefix.MemberPrefixer.LIST_ENTRY)
+            if (entry == null) {
+                throw new GradleException("${jar} is not a prefixed shim jar (no ${appengbuild.prefix.MemberPrefixer.LIST_ENTRY})")
+            }
+            zip.getInputStream(entry).withCloseable { new String(it.readAllBytes(), 'UTF-8') }
+        }
+        def dir = classesDir.get().asFile
+        // Hierarchy lookup: this project's classes, then the compile classpath (Minecraft with the injected
+        // interfaces, Fabric API, the unprefixed shim: renaming doesn't change the hierarchy). Already prefixed
+        // classes (left by an incremental compile) stay as they are
+        new appengbuild.prefix.MemberPrefixer('ae2$', ['appeng/'], [dir] + compileClasspath.files.toList()).withCloseable { prefixer ->
+            prefixer.readRenamedList(list)
+            memberPrefixBridges.each { prefixer.addBridge(it) }
+            prefixer.transformDirectory(dir)
+            def file = report.get().asFile
+            file.parentFile.mkdirs()
+            file.text = prefixer.report()
+            logger.lifecycle(prefixer.report().readLines().first())
+        }
+    }
+}

@@ -6,4 +6,7 @@ repositories {
 dependencies {
     implementation 'de.siegmar:fastcsv:2.1.0'
     implementation 'com.google.code.gson:gson:2.8.9'
+    // Member prefixing of the Fabric build (appengbuild.prefix, docs/fabric-port.md). The same version as Loom's,
+    // which shares the build script class loader
+    implementation 'org.ow2.asm:asm-commons:9.10.1'
 }
