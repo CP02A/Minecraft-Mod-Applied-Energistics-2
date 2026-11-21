@@ -127,6 +127,11 @@ sourceSets {
             srcDir(syncClientSources)
         }
     }
+    // Fabric server game tests (runGametest, see the "Server game tests" block at the end). Not part of the release jar
+    gametest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
 }
 
 group = 'ae2'
@@ -208,6 +213,9 @@ loom {
         register('ae2') {
             sourceSet(sourceSets.main)
         }
+        register('ae2_gametest') {
+            sourceSet(sourceSets.gametest)
+        }
     }
     runs {
         client {
@@ -226,6 +234,17 @@ loom {
             if (providers.gradleProperty('ae2StopAfterStart').isPresent()) {
                 vmArg('-Dappeng.fabric.stopAfterStart=true')
             }
+        }
+        // Server game tests (runGametest): see the "Server game tests" block at the end
+        gametest {
+            server()
+            setConfigName('Fabric Game Test Server')
+            ideConfigGenerated(false)
+            runDir('runs/gametest')
+            source(sourceSets.gametest)
+            // In the run (not only the task) so runCompatGametest inherits them
+            vmArg('-Dappeng.tests=true')
+            vmArg('-Dfabric-api.gametest')
         }
     }
 }
@@ -400,6 +419,43 @@ tasks.register('copyReleaseJars', Sync) {
     description = 'Copies the release Fabric jar to build/dist/fabric in the root project'
     from(tasks.named('jar'))
     into(rootProject.layout.buildDirectory.dir('dist/fabric'))
+}
+
+//------------------------------------------------------------------------------------------------------------------------------------------------------
+// Server game tests (:fabric:runGametest)
+//
+// Starts Fabric's headless game test server (fabric-gametest-api-v1) with AE2 and the test-only mod ae2_gametest
+// (src/gametest, never part of the release jar). It runs every registered test instance and exits non-zero if a
+// required test fails:
+// - AE2's own test plots (appeng.server.testplots, registered through RegisterGameTestsEvent when appeng.tests is set,
+//   like the NeoForge gametest run of the root project)
+// - the Fabric port's bridge tests in src/gametest (transfer matrix T1-T20, block/item hooks, events)
+// JUnit XML: fabric/build/test-results/runGametest/TEST-fabric-gametest.xml. -Pae2.gametest.filter=<selector> runs a
+// subset (Fabric's fabric-api.gametest.filter, /test selector syntax, e.g. 'ae2_gametest:*t12*' or 'ae2:p2p_*').
+def gametestReport = layout.buildDirectory.file('test-results/runGametest/TEST-fabric-gametest.xml')
+tasks.named('runGametest', JavaExec) {
+    group = 'verification'
+    description = 'Runs the Fabric server game tests (AE2 test plots and the Fabric bridge tests)'
+    def reportFile = gametestReport.get().asFile
+    def runDir = file('runs/gametest')
+    outputs.file(reportFile)
+    outputs.upToDateWhen { false }
+    systemProperty('fabric-api.gametest.report-file', reportFile.absolutePath)
+    if (project.hasProperty('ae2.gametest.filter')) {
+        systemProperty('fabric-api.gametest.filter', project.property('ae2.gametest.filter'))
+    }
+    doFirst {
+        reportFile.parentFile.mkdirs()
+        reportFile.delete()
+        // Every run starts from a fresh world
+        new File(runDir, 'world').deleteDir()
+    }
+}
+// The compat game test run (compat-launch.gradle) inherits the gametest run, but Loom's inherit() doesn't carry its
+// vmArgs over: without these flags it would start a plain server that never exits
+tasks.matching { it.name == 'runCompatGametest' }.configureEach {
+    systemProperty('appeng.tests', 'true')
+    systemProperty('fabric-api.gametest', 'true')
 }
 
 // Compat launches with other mods (:fabric:runCompatServer, :fabric:runCompatGametest; docs/testing.md)

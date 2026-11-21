@@ -9,8 +9,8 @@
 | Fabric isolation checks | `fabric/check_injected_interfaces.py`, `fabric/check_jar_isolation.py` | `./gradlew :fabric:check` | Python 3 |
 | Fabric compat launch | `fabric/compat-launch.gradle`, `buildSrc/.../CheckLaunchLogTask.java` | `./gradlew :fabric:runCompatServer` | nothing (headless); sibling port checkouts for the shim ports |
 | Injected interfaces vs. sibling ports | `fabric/compat-launch.gradle` | `./gradlew :fabric:checkCompatInjectedInterfaces` | Python 3, sibling port checkouts |
-| Fabric server game tests | `fabric/src/gametest` (added by the Fabric test round) | `./gradlew :fabric:runGametest` | nothing (headless) |
-| Fabric server game tests with the compat mods | (no sources of its own) | `./gradlew :fabric:runCompatGametest` (exists once `:fabric:runGametest` does) | nothing (headless) |
+| Fabric server game tests | `fabric/src/gametest` + AE2's test plots (see `docs/fabric-port.md`, "Server game tests") | `./gradlew :fabric:runGametest` (`-Pae2.gametest.filter=<selector>`) | nothing (headless) |
+| Fabric server game tests with the compat mods | (no sources of its own) | `./gradlew :fabric:runCompatGametest` | nothing (headless) |
 | Fabric client game tests (screenshots) | `fabric/src/clientGametest`, see `docs/fabric-port.md` "Client game tests" | `./gradlew :fabric:runClientGametest` (`-PscreenshotTests=a,b`, `-PupdateScreenshotReferences`) | a GPU / display |
 | JEI/REI/Jade on Fabric | `-PwithIntegrations` (added by the Fabric test round) | | |
 
@@ -24,13 +24,12 @@ The same four commands exist in every port (run from the repository root, define
 
 | Command | Does |
 | --- | --- |
-| `./gradlew nonUiTest` | Every test that needs no window: `:check` (NeoForge unit tests, resource validation, Spotless), `:shim:build`, `:fabric:check` (`checkInjectedInterfaces`, `checkJarIsolation`), `:fabric:checkCompatInjectedInterfaces`, then one server after another: `:fabric:runGametest` and `:fabric:runCompatGametest` (once they exist), `:fabric:runCompatServer` (writes `eula=true` first) and the NeoForge game tests (`:runGametest`). JUnit XML: `build/test-results/**`, `fabric/build/test-results/**`. Add `--continue` to run everything even after a failure. |
+| `./gradlew nonUiTest` | Every test that needs no window: `:check` (NeoForge unit tests, resource validation, Spotless), `:shim:build`, `:fabric:check` (`checkInjectedInterfaces`, `checkJarIsolation`), `:fabric:checkCompatInjectedInterfaces`, then one server after another: `:fabric:runGametest`, `:fabric:runCompatGametest`, `:fabric:runCompatServer` (writes `eula=true` first) and the NeoForge game tests (`:runGametest`). JUnit XML: `build/test-results/**`, `fabric/build/test-results/**`. Add `--continue` to run everything even after a failure. |
 | `./gradlew uiTest` | The Fabric client game tests (`:fabric:runClientGametest`); opens the game window. |
 | `./gradlew buildFabric` | The Fabric release jar (shim, GuideME, Forge Config API Port, Team Reborn Energy nested) in `build/dist/fabric/`. |
 | `./gradlew buildForge` | The NeoForge release jar in `build/dist/neoforge/`. |
 
-Tasks that don't exist yet are skipped by `nonUiTest`/`uiTest` (they are looked up once all projects are configured),
-so both commands work before the Fabric game tests are merged.
+Tasks that don't exist are skipped by `nonUiTest`/`uiTest` (they are looked up once all projects are configured).
 
 Not part of `nonUiTest`: the client runs (`:runClient`, `:runGametestWorld`, `:fabric:runClient`), the guide export
 (`:runGuideexport`, needs a display) and the JMH benchmarks (`:jmh`).

@@ -85,9 +85,45 @@ including `AE2ShimClientMod`. These errors go away once GuideME is back.
 | `./gradlew :fabric:check` | Includes `checkInjectedInterfaces` (conflicting injected default methods vs Fabric API/mods/vanilla) and `checkJarIsolation` (jar only contains `appeng/` classes, allowlisted nested jars, `ae2*` mixin/AW names, `appeng.*` services, `ae2*`/standard entrypoints, no `data/*/neoforge/` registry folders) |
 | `./gradlew :fabric:runClient` / `:fabric:runServer` | Fabric dev runs (`-Pae2StopAfterStart`: the server stops once started) |
 | `./gradlew :fabric:runCompatServer` | Fabric server with other NeoForge-shim ports and common Fabric mods, log check (`docs/testing.md`) |
+| `./gradlew :fabric:runGametest` | Fabric server game tests (see below) |
 
 Both checks need Python 3 (`python` on the path, or `PYTHON`). The build needs Gradle 9.8+ and a Java 25 daemon
 (`gradle/gradle-daemon-jvm.properties`), both required by Loom 1.19.
+
+## Server game tests
+
+`./gradlew :fabric:runGametest` starts Fabric's headless game test server (`fabric-gametest-api-v1`, run dir
+`fabric/runs/gametest`, fresh world each time) with AE2 and the test-only mod `ae2_gametest` (source set
+`fabric/src/gametest`, not in the release jar), runs every registered test and exits non-zero if a required test fails.
+JUnit XML: `fabric/build/test-results/runGametest/TEST-fabric-gametest.xml`. `-Pae2.gametest.filter=<selector>`
+(`/test` selector syntax, e.g. `ae2_gametest:*t12*`, `ae2:p2p_*`) runs a subset.
+
+- **AE2's own test plots** (`appeng.server.testplots`, the same ~80 tests as the NeoForge `:runGametest`): the run sets
+  `-Dappeng.tests=true`, and `RegisterGameTestsEvent` is fired by `RegistryDataLoaderGameTestMixin`.
+- **`MixinAuditTests`**: `MixinEnvironment.audit()` force-loads every class targeted by a server-side mixin, so a mixin
+  that doesn't apply fails the run instead of crashing later in game.
+- **Transfer matrix** of `docs/fabric-port-gaps.md` (`ItemFluidTransferTests` T1-T10/T20,
+  `EnergyAndItemTransferTests` T11-T17, `Ae2CapabilityTests` T18/T19). They build AE2 setups with AE2's `Plot` builder
+  (`TestSupport.buildPlot`) and use stand-ins for other Fabric mods (`TestContent`, namespace `ae2_gametest`): blocks
+  without block entity whose storages implement the Fabric Transfer API / Team Reborn Energy directly (slotted
+  `ContainerStorage`, a non-slotted `CombinedStorage` with a non-extractable slot, a tank, a TR energy storage, two
+  fixed storages for the block-replacement case), fluid container items (`EmptyItemFluidStorage`/`FullItemFluidStorage`)
+  and a `SimpleEnergyItem` battery. Rows run with committed and aborted outer Fabric transactions where it applies.
+- **`HookTests`**: `BlockCapabilityCache` invalidation when a block without block entity is replaced, a Fabric-only
+  block through the NeoForge capability, cable anchor `isLadder`, quartz `getPistonPushReaction` (state and a real
+  piston), matrix frame `onBlockExploded` and `canEntityDestroy` (wither skull), `PlayerEvent.ItemCraftedEvent` from
+  AE2's auto crafting.
+
+`:fabric:runCompatGametest` (same 115 tests with the compat mods, passes) inherits the `gametest` run, but Loom's
+`inherit()` doesn't carry the vmArgs over, so the `runGametest` block also sets `appeng.tests`/`fabric-api.gametest` on
+that task; without them it starts a plain server that never exits.
+
+Known AE2 behaviour the tests work around (same code on NeoForge, not port bugs): a storage bus in the default
+"extractable only" mode hides a cauldron's content (`ExternalStorageFacade` probes with 1 unit, and its retry for
+all-or-nothing handlers repeats the same 1 unit), so T6 uses `StorageFilter.NONE`; a single burst of energy into the
+controller of an unpowered grid is not stored (also through AE2's own capability), so T12 feeds the controller
+continuously like AE2's `fe_controller` plot. `ae2:fe_charger` is timing dependent (random charging) and failed once in
+about ten runs.
 
 ## Compile error report
 

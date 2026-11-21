@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "ae2_gametest",
+  "version": "1.0.0",
+  "name": "AE2 Fabric Game Tests",
+  "description": "Game tests of the AE2 Fabric port, only loaded by the gametest run.",
+  "license": "LGPL-3.0-only",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "appeng.fabric.gametest.TestContent"
+    ],
+    "fabric-gametest": [
+      "appeng.fabric.gametest.SmokeTests",
+      "appeng.fabric.gametest.MixinAuditTests",
+      "appeng.fabric.gametest.ItemFluidTransferTests",
+      "appeng.fabric.gametest.EnergyAndItemTransferTests",
+      "appeng.fabric.gametest.Ae2CapabilityTests",
+      "appeng.fabric.gametest.HookTests"
+    ]
+  },
+  "depends": {
+    "ae2": "*",
+    "team_reborn_energy": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}
