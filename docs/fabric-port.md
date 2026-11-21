@@ -74,7 +74,7 @@ On bytecode the owner and descriptor of every reference are explicit, and the ru
   the nested jar of the release jar) are the prefixed jar.
 - `:fabric:compileJava` (`fabric/member-prefix.gradle`) renames, right after compiling, the overrides, call sites and
   method references in `:fabric`'s classes (AE2's synced code, the backends, the mixins) with that list, in place. Dev
-  runs, the jar and the checks only ever see prefixed classes. Report: `fabric/build/reports/memberPrefix/report.txt`.
+  runs, the jar and the checks only ever see prefixed classes. Reports: `fabric/build/reports/memberPrefix/<compile task>.txt` (the main classes and the two game test mods, which call the shim too).
 - A reference `owner.name desc` (or a declaration in a class or mixin, whose closure includes its targets) is renamed
   when a renamed interface method with that name and descriptor is among `owner`'s supertypes, unless a foreign type
   among them (vanilla, Fabric API, another mod) declares it too: then it really is that foreign method (e.g. Fabric's

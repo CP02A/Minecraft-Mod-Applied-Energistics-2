@@ -53,11 +53,6 @@ tasks.register('uiTest') {
     group = 'standard'
     description = 'Runs the Fabric client game tests (opens the game window)'
     dependOnExisting(it, uiRunTasks)
-    doLast {
-        if (uiRunTasks.every { tasks.findByPath(it) == null }) {
-            logger.warn('uiTest: none of {} exists yet', uiRunTasks)
-        }
-    }
 }
 
 // Run order: the checks first, then one server after another
