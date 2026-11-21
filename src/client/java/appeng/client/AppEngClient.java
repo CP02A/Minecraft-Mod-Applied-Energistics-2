@@ -353,8 +353,8 @@ public class AppEngClient extends AppEngBase {
     }
 
     /**
-     * Uses the vanilla constructor and sets the conflict context afterwards (same result as NeoForge's constructor taking a conflict
-     * context, which only exists in NeoForge's patched {@link KeyMapping}).
+     * Uses the vanilla constructor and sets the conflict context afterwards (same result as NeoForge's constructor
+     * taking a conflict context, which only exists in NeoForge's patched {@link KeyMapping}).
      */
     private static KeyMapping inGameKeyMapping(String name, int keyCode) {
         var keyMapping = new KeyMapping(name, InputConstants.Type.KEYBOARD, keyCode, Hotkeys.CATEGORY);

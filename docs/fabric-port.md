@@ -78,12 +78,13 @@ including `AE2ShimClientMod`. These errors go away once GuideME is back.
 |---------|------|
 | `./gradlew buildForge` | NeoForge release jar into `build/dist/neoforge/` |
 | `./gradlew buildFabric` | Fabric release jar (shim, Forge Config API Port, Team Reborn Energy nested) into `build/dist/fabric/` |
-| `./gradlew nonUiTest` | Root `check` (unit tests...), NeoForge game test server (`runGametest`), `:shim:check`, `:fabric:check`. TODO(fabric): Fabric game tests |
-| `./gradlew uiTest` | Client game tests; none yet (stub) |
+| `./gradlew nonUiTest` | Every window-less test: root `check`, `:shim:build`, `:fabric:check`, the Fabric game tests, the Fabric compat launch (`:fabric:runCompatServer`) and the NeoForge game tests (see `docs/testing.md`) |
+| `./gradlew uiTest` | Fabric client game tests (`:fabric:runClientGametest`) |
 | `./gradlew :shim:build` | Builds the shim |
 | `./gradlew :fabric:compileJava` | Compiles AE2 for Fabric (reports all errors: `-Xmaxerrs 100000 -XDshould-stop.ifError=ATTR`) |
 | `./gradlew :fabric:check` | Includes `checkInjectedInterfaces` (conflicting injected default methods vs Fabric API/mods/vanilla) and `checkJarIsolation` (jar only contains `appeng/` classes, allowlisted nested jars, `ae2*` mixin/AW names, `appeng.*` services, `ae2*`/standard entrypoints, no `data/*/neoforge/` registry folders) |
-| `./gradlew :fabric:runClient` / `:fabric:runServer` | Fabric dev runs |
+| `./gradlew :fabric:runClient` / `:fabric:runServer` | Fabric dev runs (`-Pae2StopAfterStart`: the server stops once started) |
+| `./gradlew :fabric:runCompatServer` | Fabric server with other NeoForge-shim ports and common Fabric mods, log check (`docs/testing.md`) |
 
 Both checks need Python 3 (`python` on the path, or `PYTHON`). The build needs Gradle 9.8+ and a Java 25 daemon
 (`gradle/gradle-daemon-jvm.properties`), both required by Loom 1.19.

@@ -222,6 +222,10 @@ loom {
             setConfigName('Fabric Server')
             ideConfigGenerated(true)
             runDir('runs/server')
+            // Dev launch smoke test: stop the server once it has started (AE2Fabric, appeng.fabric.stopAfterStart)
+            if (providers.gradleProperty('ae2StopAfterStart').isPresent()) {
+                vmArg('-Dappeng.fabric.stopAfterStart=true')
+            }
         }
     }
 }
@@ -397,3 +401,6 @@ tasks.register('copyReleaseJars', Sync) {
     from(tasks.named('jar'))
     into(rootProject.layout.buildDirectory.dir('dist/fabric'))
 }
+
+// Compat launches with other mods (:fabric:runCompatServer, :fabric:runCompatGametest; docs/testing.md)
+apply from: 'compat-launch.gradle'
