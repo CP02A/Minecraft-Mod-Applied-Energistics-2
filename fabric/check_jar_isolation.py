@@ -55,6 +55,7 @@ FOREIGN_ENTRYPOINTS = {
     'main', 'client', 'server', 'preLaunch',  # Fabric Loader
     'fabric-datagen', 'fabric-gametest', 'fabric-client-gametest',  # Fabric API
     'jei_mod_plugin',  # JEI
+    'rei_client', 'rei_common', 'rei_server',  # REI
     'jade',  # Jade
     'theoneprobe',  # The One Probe
     'emi',  # EMI

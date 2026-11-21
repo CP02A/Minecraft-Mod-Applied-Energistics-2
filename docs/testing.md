@@ -12,7 +12,7 @@
 | Fabric server game tests | `fabric/src/gametest` + AE2's test plots (see `docs/fabric-port.md`, "Server game tests") | `./gradlew :fabric:runGametest` (`-Pae2.gametest.filter=<selector>`) | nothing (headless) |
 | Fabric server game tests with the compat mods | (no sources of its own) | `./gradlew :fabric:runCompatGametest` | nothing (headless) |
 | Fabric client game tests (screenshots) | `fabric/src/clientGametest`, see `docs/fabric-port.md` "Client game tests" | `./gradlew :fabric:runClientGametest` (`-PscreenshotTests=a,b`, `-PupdateScreenshotReferences`) | a GPU / display |
-| JEI/REI/Jade on Fabric | `-PwithIntegrations` (added by the Fabric test round) | | |
+| JEI/REI/Jade on Fabric | `fabric/build.gradle` region "Integrations" (see `docs/fabric-port.md`, "Integrations") | `./gradlew :fabric:runClient -PwithIntegrations` (JEI + Jade), `-PwithRei` (REI + Jade); also for `runServer` and the game test runs | a display (client) |
 
 `./gradlew :check` runs the unit tests, the resource id validation and Spotless. Use leading colons: AE2's root
 project is the NeoForge build, so `./gradlew runGametest` would run the NeoForge **and** the Fabric game tests.

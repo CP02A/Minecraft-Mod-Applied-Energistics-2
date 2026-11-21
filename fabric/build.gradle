@@ -13,11 +13,7 @@ def ae2Src = rootProject.file('src')
 def fabricSourceExclusions = [
         // Integrations with other mods: only the modules that need another mod's API. The mod-neutral parts
         // (Integrations, abstraction, igtooltip, itemlists, Curios access) are compiled.
-        // TODO(fabric): JEI and Jade (Fabric 26.3 builds exist), REI (also excluded on NeoForge)
-        'appeng/client/integrations/jei/**',
-        'appeng/integration/modules/jade/**',
-        'appeng/integration/modules/rei/**',
-        'appeng/client/integrations/rei/**',
+        // JEI, Jade and REI are compiled (see "Integrations" below)
         // No Fabric 26.3 builds of these mods
         'appeng/integration/modules/wthit/**',
         'appeng/integration/modules/theoneprobe/**',
@@ -30,13 +26,64 @@ def fabricSourceExclusions = [
 ]
 // AE2 resources that are not packaged on Fabric
 def fabricResourceExclusions = [
-        // Points at appeng.integration.modules.igtooltip.TooltipProviders, which is excluded with the integrations (a
-        // ServiceLoader would fail on the missing class)
-        'META-INF/services/appeng.api.integrations.igtooltip.TooltipProvider',
         // NeoForge only
         'META-INF/accesstransformer.cfg',
         '.cache/**',
 ]
+
+// region Integrations (JEI, Jade, REI)
+// Optional third-party mods (isolation rule 8): their APIs are compileOnly, never nested, and AE2's plugin classes are
+// only loaded through the mods' own Fabric entrypoints in fabric.mod.json ("jei_mod_plugin" -> JEIPlugin, "jade" ->
+// JadeModule), so AE2 runs without them. The modules are AE2's own sources (appeng/client/integrations/jei,
+// appeng/integration/modules/jade), synced like the rest; only JEI's fluid ingredient differs:
+// - JEI's Fabric fluid ingredient is FabricTypes.FLUID_STACK (IJeiFluidIngredient: FluidVariant + droplets) instead of
+//   NeoForgeTypes.FLUID_STACK (FluidStack, mB). The two classes typed on it are replaced by Fabric versions with the same
+//   name in src/main/java (excluded from the sync), and the remaining NeoForgeTypes references are rewritten.
+// REI: AE2 removed its REI module in 26.1 (only the API appeng.api.integrations.rei is left; NeoForge excludes the old
+// paths as "TODO 1.21.11"). The module is restored Fabric-only in src/main/java (appeng/integration/modules/rei,
+// appeng/client/integration/rei) and ported to REI 26.3, registered through REI's "rei_client" entrypoint. Its displays
+// are built client side from the recipes AE2 syncs (not REI 26's server-side displays), so they have no serializers.
+// Dev runs: -PwithIntegrations adds JEI and Jade to runClient/runServer, -PwithRei adds REI (and Jade) instead of JEI.
+fabricSourceExclusions.addAll([
+        'appeng/client/integrations/jei/FluidIngredientConverter.java',
+        'appeng/client/integrations/jei/FluidBlockRenderer.java',
+])
+def jeiSourceRewrites = [
+        'import mezz.jei.api.neoforge.NeoForgeTypes;': 'import mezz.jei.api.fabric.constants.FabricTypes;',
+        'NeoForgeTypes.FLUID_STACK'                 : 'FabricTypes.FLUID_STACK',
+]
+tasks.withType(Sync).configureEach {
+    if (name.startsWith('sync') && name.endsWith('Sources')) {
+        inputs.property('jeiSourceRewrites', jeiSourceRewrites.toString())
+        filesMatching('appeng/client/integrations/jei/**/*.java') {
+            filter { String line -> jeiSourceRewrites.inject(line) { String l, from, to -> l.replace(from, to) } }
+        }
+    }
+}
+def withIntegrations = providers.gradleProperty('withIntegrations').isPresent()
+def withRei = providers.gradleProperty('withRei').isPresent()
+dependencies {
+    compileOnly("mezz.jei:jei-${minecraft_version}-fabric-api:${jei_fabric_version}")
+    // All of REI (API, default plugin) with Architectury and Cloth (FluidStack, Point/Rectangle) for the REI plugin
+    compileOnly("me.shedaniel:RoughlyEnoughItems-fabric:${rei_fabric_version}") {
+        transitive = false
+    }
+    compileOnly("dev.architectury:architectury-fabric:${architectury_fabric_version}") {
+        transitive = false
+    }
+    compileOnly("me.shedaniel.cloth:basic-math:${cloth_basic_math_version}")
+    compileOnly("maven.modrinth:jade:${jade_fabric_version}")
+    // Dev runs only (never part of the jar or the default runs). JEI and REI are not meant to run together
+    if (withIntegrations || withRei) {
+        localRuntime("maven.modrinth:jade:${jade_fabric_version}")
+    }
+    if (withRei) {
+        localRuntime("me.shedaniel:RoughlyEnoughItems-fabric:${rei_fabric_version}")
+    } else if (withIntegrations) {
+        localRuntime("mezz.jei:jei-${minecraft_version}-fabric:${jei_fabric_version}")
+    }
+}
+// endregion
 
 // The shim's classes live in appeng.shim.neoforged.* rather than NeoForge's net.neoforged.* packages, and its
 // libraries (NeoForge's event bus, typetools, maven-artifact) are relocated into it (see shim/build.gradle), so no
@@ -190,12 +237,7 @@ dependencies {
     }
     include("teamreborn:energy:${team_reborn_energy_version}")
 
-    // APIs of item list mods, for AE2's public integration API (appeng.api.integrations.rei,
-    // appeng.client.api.integrations.jei)
-    compileOnly("mezz.jei:jei-${minecraft_version}-fabric-api:${jei_fabric_version}")
-    compileOnly("me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_fabric_version}") {
-        transitive = false
-    }
+    // JEI, REI and Jade: see "Integrations" above
 
     // GuideME's Fabric port (../Minecraft-Mod-GuideME, branch fabric/26.3, published to mavenLocal), nested like the
     // shim. Its own NeoForge shim lives in guideme.shim.*, so it can't clash with AE2's.

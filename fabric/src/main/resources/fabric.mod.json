@@ -27,6 +27,15 @@
     ],
     "ae2_shim_client": [
       "appeng.fabric.AE2ShimClientMod"
+    ],
+    "jei_mod_plugin": [
+      "appeng.client.integrations.jei.JEIPlugin"
+    ],
+    "jade": [
+      "appeng.integration.modules.jade.JadeModule"
+    ],
+    "rei_client": [
+      "appeng.client.integration.rei.ReiClientPlugin"
     ]
   },
   "depends": {
@@ -36,6 +45,11 @@
     "fabric-api": "*",
     "forgeconfigapiport": "*",
     "team_reborn_energy": "*"
+  },
+  "suggests": {
+    "jei": "*",
+    "jade": "*",
+    "roughlyenoughitems": "*"
   },
   "custom": {
     "loom:injected_interfaces": {
