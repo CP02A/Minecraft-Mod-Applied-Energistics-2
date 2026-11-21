@@ -61,7 +61,10 @@ final class Scenes {
             new Scene("terminals", Scenes::terminals),
             new Scene("guidebook", Scenes::guidebook),
             new Scene("spatial_sky", Scenes::spatialSky),
-            new Scene("key_bindings", Scenes::keyBindings));
+            new Scene("key_bindings", Scenes::keyBindings),
+            // Optional integrations, skipped unless the mods are loaded (-PwithIntegrations)
+            new Scene("jei", IntegrationScenes::jeiInscriber),
+            new Scene("jade", IntegrationScenes::jadeTooltips));
 
     private Scenes() {
     }

@@ -98,13 +98,14 @@ REI, what differs from the old module / is missing:
 - Storage cell upgrade displays are dropped (crafting recipes aren't synced to the client in 26.x).
 - The crafting terminal transfer (`UseCraftingRecipeTransfer`) still has the old module's `TODO 1.21.4`s: it highlights
   missing ingredients but doesn't move them. The pattern encoding transfer is unchanged.
-- Not verified in-game beyond plugin loading (no client game test opens REI yet).
+- Only verified by plugin loading in a singleplayer world (no client game test opens REI yet).
 - NeoForge still excludes REI (`build.gradle`, "TODO 1.21.11"); the restored module could move back to `src/` once it
   compiles against REI's NeoForge build (Architectury's `FluidStackHooksForge` instead of the Fabric fluid code).
 
-Screenshot scenes for the client game tests (to add with `fabric/src/clientGametest`, `-PwithIntegrations`): JEI's
-recipe view of an inscriber recipe (e.g. the logic processor), Jade's tooltip on an ME drive and on an ME controller;
-with `-PwithRei`, REI's inscriber category.
+Client game test scenes (`fabric/src/clientGametest/.../IntegrationScenes.java`, skipped unless the mod is loaded):
+`jei` (JEI's inscriber category, reference `jei_inscriber.png`) and `jade` (Jade's tooltip on an ME drive, reference
+`jade_drive.png`, and on an ME controller, not compared: its lights are animated). Run them with
+`./gradlew :fabric:runClientGametest -PwithIntegrations -PscreenshotTests=jei,jade`. No REI scene yet.
 
 ## Commands
 
