@@ -64,7 +64,7 @@ dependencies of the published jar:
 | Titanium | `../Minecraft-Mod-Titanium/fabric/build/libs/titanium-fabric-*.jar` | NeoForge-shim port |
 | Industrial Foregoing | `../Minecraft-Mod-Industrial-Foregoing/fabric/build/libs/industrialforegoing-fabric-*.jar` | NeoForge-shim port (needs Titanium) |
 | MineColonies (Structurize, BlockUI, Domum Ornamentum merged) | `../Minecraft-Mod-Minecolonies/build/libs/minecolonies-fabric-*.jar` | NeoForge-shim port |
-| Mekanism (+ Generators, Tools, Additions) | `../Minecraft-Mod-Mekanism/fabric/build/libs/Mekanism*-fabric-*.homebaked.jar` | NeoForge-shim port; **only with `-Pae2CompatWithMekanism`**, see [Known incompatibilities](#known-incompatibilities) |
+| Mekanism (+ Generators, Tools, Additions) | `../Minecraft-Mod-Mekanism/fabric/build/libs/Mekanism*-fabric-*.homebaked.jar` | NeoForge-shim port; `-Pae2CompatNoMekanism` leaves it out |
 | GuideME | AE2's own dependency (mavenLocal, nested) | NeoForge-shim port; always loaded |
 | Create Fly, Lithium, FerriteCore, Alternate Current, Architectury, Balm, Puzzles Lib, Collective, GeckoLib, TerraBlender | Modrinth Maven | mixins into the same vanilla classes, own multiloader event layers (Ender IO's compat set) |
 
@@ -88,24 +88,21 @@ nothing when unset.
 
 ### Known incompatibilities
 
-**Mekanism** (Fabric port, `Minecraft-Mod-Mekanism`, built 2026-11-20): the server doesn't start with both.
+None in the compat set.
 
-- Both shims inject the same NeoForge extension interfaces (in their own packages, `appeng.shim.neoforged...` and
-  `mekanism.shim.neoforged...`) with the same default methods into the same vanilla classes. A class that gets two
-  unrelated default methods with the same name and descriptor throws `IncompatibleClassChangeError` when the method is
-  called: the launch crashes in Mekanism's main entrypoint on `IEntityTypeBuilderExtension.setTrackingRange` /
-  `setShouldReceiveVelocityUpdates` (`EntityType.Builder`). `checkCompatInjectedInterfaces -Pae2CompatWithMekanism`
-  finds 160 such methods in about 60 interfaces (`IBlockExtension` 17, `IItemExtension` 15, `IBlockStateExtension` 11,
-  `IAttachmentHolder` 8, `ITransformationExtension` 7, `IBlockEntityExtension` 6, ...). None of the other sibling
-  ports conflict.
-- Both ports add the same Fabric API hook methods to vanilla classes with mixins, so Mixin skips one port's version
-  ("Method overwrite conflict"): `FabricItem#allowComponentsUpdateAnimation` and `#allowContinuingBlockBreaking`
-  (`hooks.ItemMixin`), `TntBlock#onCaughtFire` (`hooks.TntBlockMixin`), `ItemStack#getCraftingRemainder`
-  (`hooks.ItemStackDefaultMixin`), `EnchantmentsPredicate#matches` (`hooks.EnchantmentsPredicateMixin`).
+**Mekanism** (Fabric port, `Minecraft-Mod-Mekanism`, built 2026-11-20) used to crash the launch: both shims inject the
+same NeoForge extension interfaces (in their own packages) with the same default methods into the same vanilla classes
+(`IncompatibleClassChangeError` on `IEntityTypeBuilderExtension.setTrackingRange` in Mekanism's entrypoint; 160
+clashing methods in about 60 interfaces), and both ports added the same members to vanilla classes with mixins
+(`FabricItem#allowComponentsUpdateAnimation`/`#allowContinuingBlockBreaking`, `TntBlock#onCaughtFire`,
+`ItemStack#getCraftingRemainder`, `EnchantmentsPredicate#matches`), of which Mixin keeps one. AE2 now prefixes the
+injected and mixin-added members (`ae2$`, see [docs/fabric-port.md](fabric-port.md#member-prefixing)), and
+`checkCompatInjectedInterfaces` reports 0 clashes. Mekanism is part of the compat set again (`-Pae2CompatNoMekanism`
+leaves it out). Also needed: the shim registers NeoForge's ingredient types with Fabric as `ae2_shim:<name>` (Fabric
+refuses a second `neoforge:compound`).
 
-Fixing this needs one of the two ports to stop using NeoForge's method names for the injected methods (isolation rule
-4's "mod-specific prefix" alternative, e.g. by renaming them in the compiled classes) and to merge the hooks instead
-of overwriting them. Until then the compat launch leaves Mekanism out by default.
+If several worktrees run compat launches at the same time, give each its own port (`-Pae2CompatServerPort=<port>`), or
+the second one fails with "FAILED TO BIND TO PORT".
 
 ## CI
 

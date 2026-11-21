@@ -37,6 +37,12 @@ public record ShimCustomIngredient(ICustomIngredient custom) implements CustomIn
     private static Serializer<?> serializer(IngredientType<?> type) {
         return SERIALIZERS.computeIfAbsent(type, t -> {
             Identifier id = Objects.requireNonNull(NeoForgeRegistries.INGREDIENT_TYPES.getKey(t), "Unregistered ingredient type");
+            //Note: NeoForge's own ingredient types (neoforge:compound, ...) are registered with Fabric as ae2_shim:<name>, as other ports' NeoForge
+            // shims register the same ids (Fabric refuses duplicates). The NeoForge JSON format (neoforge:ingredient_type) still uses the neoforge ids,
+            // see IngredientMixin; Fabric's id is only used for Fabric's format and for syncing
+            if (id.getNamespace().equals("neoforge")) {
+                id = Identifier.fromNamespaceAndPath("ae2_shim", id.getPath());
+            }
             Serializer<?> serializer = new Serializer<>(id, t);
             CustomIngredientSerializer.register(serializer);
             return serializer;
