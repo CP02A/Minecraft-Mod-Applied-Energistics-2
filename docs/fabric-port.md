@@ -114,8 +114,9 @@ JUnit XML: `fabric/build/test-results/runGametest/TEST-fabric-gametest.xml`. `-P
   piston), matrix frame `onBlockExploded` and `canEntityDestroy` (wither skull), `PlayerEvent.ItemCraftedEvent` from
   AE2's auto crafting.
 
-`:fabric:runCompatGametest` inherits the `gametest` run, so `-Dappeng.tests` and `-Dfabric-api.gametest` are vmArgs of
-the run; the report file and the filter are set on the `runGametest` task.
+`:fabric:runCompatGametest` (same 115 tests with the compat mods, passes) inherits the `gametest` run, but Loom's
+`inherit()` doesn't carry the vmArgs over, so the `runGametest` block also sets `appeng.tests`/`fabric-api.gametest` on
+that task; without them it starts a plain server that never exits.
 
 Known AE2 behaviour the tests work around (same code on NeoForge, not port bugs): a storage bus in the default
 "extractable only" mode hides a cauldron's content (`ExternalStorageFacade` probes with 1 unit, and its retry for

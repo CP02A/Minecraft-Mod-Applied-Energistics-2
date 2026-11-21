@@ -407,6 +407,12 @@ tasks.named('runGametest', JavaExec) {
         new File(runDir, 'world').deleteDir()
     }
 }
+// The compat game test run (compat-launch.gradle) inherits the gametest run, but Loom's inherit() doesn't carry its
+// vmArgs over: without these flags it would start a plain server that never exits
+tasks.matching { it.name == 'runCompatGametest' }.configureEach {
+    systemProperty('appeng.tests', 'true')
+    systemProperty('fabric-api.gametest', 'true')
+}
 
 // Compat launches with other mods (:fabric:runCompatServer, :fabric:runCompatGametest; docs/testing.md)
 apply from: 'compat-launch.gradle'
