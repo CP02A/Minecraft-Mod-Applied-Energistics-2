@@ -159,12 +159,10 @@ public final class ShimModLoader {
         NewDatapackRegistryEvent datapackRegistryEvent = new NewDatapackRegistryEvent();
         ModLoader.postEvent(datapackRegistryEvent);
         datapackRegistryEvent.process();
-        for (Identifier registryName : getRegistrationOrder()) {
-            Registry<?> registry = BuiltInRegistries.REGISTRY.getValue(registryName);
-            if (registry != null) {
-                ModLoader.postEvent(new RegisterEvent(registry.key(), registry));
-            }
+        for (Registry<?> registry : getRegistrationOrder()) {
+            ModLoader.postEvent(new RegisterEvent(registry.key(), registry));
         }
+        FabricShimBackend.registerFilledShimRegistries();
         FabricShimBackend.bakeRegistries();
         ShimCustomIngredient.registerSerializers();
         //NeoForge's entity data serializer registry: vanilla only syncs serializers registered in EntityDataSerializers (by id)
@@ -256,9 +254,17 @@ public final class ShimModLoader {
     }
 
     /**
-     * {@return the order the registry events are fired in, which matches NeoForge's order}
+     * {@return the registries in the order the registry events are fired in, which matches NeoForge's order} Includes the shim's own registries,
+     * which only join the root registry once they have entries.
      */
-    private static Set<Identifier> getRegistrationOrder() {
+    private static List<Registry<?>> getRegistrationOrder() {
+        Map<Identifier, Registry<?>> registries = new HashMap<>();
+        for (Registry<?> registry : BuiltInRegistries.REGISTRY) {
+            registries.put(registry.key().identifier(), registry);
+        }
+        for (Registry<?> registry : FabricShimBackend.pendingShimRegistries()) {
+            registries.put(registry.key().identifier(), registry);
+        }
         Set<Identifier> ordered = new LinkedHashSet<>();
         //Vanilla's order is incorrect, as items and mob effects depend on attributes, items depend on data components, and blocks and mob effects depend on
         // particle types at construction time
@@ -273,8 +279,8 @@ public final class ShimModLoader {
                 ordered.add(name);
             }
         }
-        ordered.addAll(BuiltInRegistries.REGISTRY.keySet().stream().sorted(java.util.Comparator.comparing(Identifier::getNamespace).thenComparing(Identifier::getPath)).toList());
-        return ordered;
+        ordered.addAll(registries.keySet().stream().sorted(java.util.Comparator.comparing(Identifier::getNamespace).thenComparing(Identifier::getPath)).toList());
+        return ordered.stream().<Registry<?>>map(registries::get).filter(java.util.Objects::nonNull).toList();
     }
 
     /**
