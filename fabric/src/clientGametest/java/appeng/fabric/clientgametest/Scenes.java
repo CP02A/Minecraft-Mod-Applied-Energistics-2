@@ -59,6 +59,7 @@ final class Scenes {
             new Scene("parts", Scenes::partsFacadesP2P),
             new Scene("storage", Scenes::storageBlocks),
             new Scene("terminals", Scenes::terminals),
+            new Scene("lights", Scenes::lights),
             new Scene("guidebook", Scenes::guidebook),
             new Scene("spatial_sky", Scenes::spatialSky),
             new Scene("key_bindings", Scenes::keyBindings),
@@ -239,6 +240,111 @@ final class Scenes {
         closeScreen(shots);
     }
 
+    /**
+     * At night: a smart cable line with terminals, built unpowered and then connected to power (like a player does),
+     * so the client has to pick up the state change. The terminal screens and the smart cable channel indicators are
+     * emissive and must light up.
+     */
+    static void lights(Shots shots) {
+        shots.reset();
+        shots.command("time set midnight");
+        try {
+            // Terminals at the west end, a long smart cable run to the east, far from their block light
+            shots.buildPlot(BlockPos.ZERO, plot -> {
+                plot.cable("[-15,15] 1 1", AEParts.SMART_CABLE, AEColor.TRANSPARENT);
+                plot.part("-15 1 1", Direction.NORTH, AEParts.TERMINAL);
+                plot.part("-14 1 1", Direction.NORTH, AEParts.CRAFTING_TERMINAL);
+                plot.part("-13 1 1", Direction.NORTH, AEParts.PATTERN_ENCODING_TERMINAL);
+                // Channels must flow through the far segment: a fourth device at the east end
+                plot.part("15 1 1", Direction.NORTH, AEParts.TERMINAL);
+            });
+            shots.camera(10.5, 1.5, -1.5, 0, 0);
+            shots.context().waitTicks(20);
+            shots.screenshot("lights_unpowered");
+
+            // Connect power after the client has rendered the unpowered network
+            shots.buildPlot(BlockPos.ZERO, plot -> plot.creativeEnergyCell("-16 1 1"));
+            shots.context().waitTicks(40);
+            shots.connection().waitForChunksRender();
+
+            var cablePos = shots.origin().offset(10, 1, 1);
+            var terminalPos = shots.origin().offset(15, 1, 1);
+            String client = shots.computeOnClient(mc -> describeLights(mc.level, cablePos, terminalPos)
+                    + " blockLight=" + mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, cablePos));
+            shots.check("lights_state", client.contains("powered=true"), "client " + client);
+
+            // Emissive quads in the meshed models (terminal screens from json, smart cable channels from code)
+            String emissive = shots.computeOnClient(mc -> "terminal " + emissiveQuads(mc, terminalPos)
+                    + ", cable " + emissiveQuads(mc, cablePos));
+            shots.check("lights_emissive", !emissive.contains(" 0/"), "emissive quads: " + emissive);
+            shots.screenshot("lights_powered");
+            shots.command("time set noon");
+            shots.context().waitTicks(5);
+            shots.screenshot("lights_powered_day");
+
+            // With a controller: the network the player builds in survival (cell powers the controller)
+            shots.reset();
+            shots.buildPlot(BlockPos.ZERO, plot -> {
+                plot.cable("[-3,3] 1 1", AEParts.SMART_CABLE, AEColor.TRANSPARENT);
+                plot.part("-2 1 1", Direction.NORTH, AEParts.TERMINAL);
+                plot.part("0 1 1", Direction.NORTH, AEParts.CRAFTING_TERMINAL);
+                plot.part("2 1 1", Direction.NORTH, AEParts.PATTERN_ENCODING_TERMINAL);
+                plot.creativeEnergyCell("-4 0 1");
+            });
+            shots.camera(0.5, 1.5, -2.5, 0, 0);
+            shots.context().waitTicks(20);
+            shots.screenshot("lights_controller_before");
+            shots.buildPlot(BlockPos.ZERO, plot -> plot.block("-4 1 1", AEBlocks.CONTROLLER));
+            shots.context().waitTicks(60);
+            shots.connection().waitForChunksRender();
+            var cPos = shots.origin().offset(-1, 1, 1);
+            var tPos = shots.origin().offset(-2, 1, 1);
+            String server2 = shots.computeOnServer(s -> describeLights(s.overworld(), cPos, tPos));
+            String client2 = shots.computeOnClient(mc -> describeLights(mc.level, cPos, tPos));
+            shots.check("lights_controller_state", client2.contains("powered=true") && !client2.contains("channels 0/0"),
+                    "server " + server2 + ", client " + client2);
+            shots.screenshot("lights_controller_after");
+        } finally {
+            shots.command("time set noon");
+        }
+    }
+
+    private static String describeLights(net.minecraft.world.level.Level level, BlockPos cablePos,
+            BlockPos terminalPos) {
+        var cableHost = appeng.api.parts.PartHelper.getPartHost(level, cablePos);
+        var terminalHost = appeng.api.parts.PartHelper.getPartHost(level, terminalPos);
+        String channels = "?";
+        if (cableHost != null && cableHost.getPart(null) instanceof appeng.parts.networking.CablePart cable) {
+            channels = cable.getChannelsOnSide(Direction.EAST) + "/" + cable.getChannelsOnSide(Direction.WEST);
+        }
+        String terminal = "?";
+        if (terminalHost != null && terminalHost.getPart(Direction.NORTH) instanceof appeng.parts.AEBasePart part) {
+            terminal = "powered=" + part.isPowered() + " active=" + part.isActive();
+        }
+        return "[channels " + channels + ", terminal " + terminal + "]";
+    }
+
+    private static String emissiveQuads(Minecraft mc, BlockPos pos) {
+        var state = mc.level.getBlockState(pos);
+        var model = mc.getModelManager().getBlockStateModelSet().get(state);
+        var parts = new java.util.ArrayList<net.minecraft.client.renderer.block.dispatch.BlockStateModelPart>();
+        model.collectParts(mc.level, pos, state, net.minecraft.util.RandomSource.create(0), parts);
+        int total = 0;
+        int emissive = 0;
+        for (var part : parts) {
+            for (var side : new Direction[] { null, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST,
+                    Direction.UP, Direction.DOWN }) {
+                for (var quad : part.getQuads(side)) {
+                    total++;
+                    if (quad.materialInfo().lightEmission() > 0) {
+                        emissive++;
+                    }
+                }
+            }
+        }
+        return emissive + "/" + total;
+    }
+
     private static void terminalNetwork(PlotBuilder plot) {
         plot.creativeEnergyCell("0 0 1");
         plot.cable("[0,1] 1 0", AEParts.GLASS_CABLE, AEColor.TRANSPARENT);
@@ -347,7 +453,7 @@ final class Scenes {
             player.teleportTo(level, 0.5, 65, -2.5, java.util.Set.of(), 0, 10, true);
         });
         shots.context().waitFor(mc -> mc.level != null && mc.level.dimension().equals(dimension));
-        shots.world().getConnection().waitForChunksRender();
+        shots.connection().waitForChunksRender();
         shots.context().waitTicks(20);
         var file = shots.screenshot("spatial_sky");
 
@@ -358,7 +464,7 @@ final class Scenes {
 
         shots.command("execute in minecraft:overworld run tp @a 0 " + (shots.origin().getY() + 1) + " 0");
         shots.context().waitFor(mc -> mc.level != null && mc.level.dimension().equals(net.minecraft.world.level.Level.OVERWORLD));
-        shots.world().getConnection().waitForChunksRender();
+        shots.connection().waitForChunksRender();
     }
 
     private static double darkFractionOfTopRows(java.nio.file.Path file, double fraction) {

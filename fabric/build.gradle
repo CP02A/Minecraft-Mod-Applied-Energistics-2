@@ -324,6 +324,10 @@ loom {
             if (screenshotFilter != null) {
                 vmArg("-Dae2.screenshots.filter=${screenshotFilter}")
             }
+            // -PscreenshotDedicatedServer runs the scenes on a dedicated server instead of singleplayer
+            if (providers.gradleProperty('screenshotDedicatedServer').isPresent()) {
+                vmArg('-Dae2.screenshots.dedicated=true')
+            }
             // A fixed player name: the default skin depends on it
             programArgs('--username', 'Dev')
             // Don't take the focus from the user's current window when the game window opens (SDL3 hint). Input, mouse

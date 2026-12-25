@@ -8,7 +8,8 @@ import java.util.function.Function;
 import org.jetbrains.annotations.Nullable;
 
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerConnection;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -33,16 +34,23 @@ final class Shots {
 
     private final ClientGameTestContext context;
     @Nullable
-    private final TestSingleplayerContext world;
+    private final TestServerContext server;
+    @Nullable
+    private final TestServerConnection connection;
     private final ScreenshotChecker checker;
     private final Path outputDir;
     private final AE2ScreenshotClientGameTest.Report report;
     private BlockPos origin;
 
-    Shots(ClientGameTestContext context, @Nullable TestSingleplayerContext world, ScreenshotChecker checker,
-            Path outputDir, AE2ScreenshotClientGameTest.Report report) {
+    /**
+     * @param server     the integrated or dedicated server the client is connected to, null for scenes without a world
+     * @param connection the client's connection to it
+     */
+    Shots(ClientGameTestContext context, @Nullable TestServerContext server, @Nullable TestServerConnection connection,
+            ScreenshotChecker checker, Path outputDir, AE2ScreenshotClientGameTest.Report report) {
         this.context = context;
-        this.world = world;
+        this.server = server;
+        this.connection = connection;
         this.checker = checker;
         this.outputDir = outputDir;
         this.report = report;
@@ -52,11 +60,18 @@ final class Shots {
         return context;
     }
 
-    TestSingleplayerContext world() {
-        if (world == null) {
+    TestServerContext server() {
+        if (server == null) {
             throw new IllegalStateException("No world in this scene");
         }
-        return world;
+        return server;
+    }
+
+    TestServerConnection connection() {
+        if (connection == null) {
+            throw new IllegalStateException("No world in this scene");
+        }
+        return connection;
     }
 
     /**
@@ -83,7 +98,7 @@ final class Shots {
             setHudHidden(mc, true);
             mc.options.setCameraType(CameraType.FIRST_PERSON);
         });
-        world().getConnection().waitForChunksRender();
+        connection().waitForChunksRender();
     }
 
     /**
@@ -94,15 +109,15 @@ final class Shots {
     }
 
     void command(String command) {
-        world().getServer().runCommand(command);
+        server().runCommand(command);
     }
 
     void runOnServer(Consumer<MinecraftServer> action) {
-        world().getServer().runOnServer(action::accept);
+        server().runOnServer(action::accept);
     }
 
     <T> T computeOnServer(Function<MinecraftServer, T> action) {
-        return world().getServer().computeOnServer(action::apply);
+        return server().computeOnServer(action::apply);
     }
 
     void runOnClient(Consumer<Minecraft> action) {
@@ -163,7 +178,7 @@ final class Shots {
                     origin.getZ() + z, java.util.Set.of(), yaw, pitch, true);
         });
         context.waitTicks(3);
-        world().getConnection().waitForChunksRender();
+        connection().waitForChunksRender();
     }
 
     void hud(boolean visible) {

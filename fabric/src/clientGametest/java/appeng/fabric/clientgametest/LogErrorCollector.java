@@ -22,10 +22,6 @@ public final class LogErrorCollector implements ClientModInitializer {
      * Errors that are expected in this environment and unrelated to AE2.
      */
     private static final List<String> IGNORED = List.of(
-            // The shims create NeoForge's static registries; nothing registers into these (vanilla logs empty registries)
-            "Registry 'ae2_shim:entity_data_serializers' was empty after loading",
-            "Registry 'guideme_shim:entity_data_serializers' was empty after loading",
-            "Registry 'guideme_shim:attachment_types' was empty after loading",
             // Vanilla's default options in a fresh dev run directory
             "Illegal option value 0 for Anisotropic Filtering");
     /**

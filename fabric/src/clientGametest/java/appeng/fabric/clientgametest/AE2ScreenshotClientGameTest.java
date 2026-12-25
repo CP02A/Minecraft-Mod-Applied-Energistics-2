@@ -19,6 +19,8 @@ import com.mojang.logging.LogUtils;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerConnection;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestDedicatedServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -62,17 +64,21 @@ public class AE2ScreenshotClientGameTest implements FabricClientGameTest {
 
         // Errors during startup (mod loading, resource reload) belong to the title screen scene
         context.waitForScreen(TitleScreen.class);
-        var shots = new Shots(context, null, checker, outputDir, report);
+        var shots = new Shots(context, null, null, checker, outputDir, report);
         runScene(shots, report, "title_screen", () -> Scenes.titleScreen(shots));
 
-        try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(true).create()) {
-            var worldShots = new Shots(context, world, checker, outputDir, report);
-            runScene(worldShots, report, "world_load", () -> worldShots.prepareWorld());
-
-            for (var scene : scenes) {
-                runScene(worldShots, report, scene.name(), () -> scene.run(worldShots));
+        if (Boolean.getBoolean("ae2.screenshots.dedicated")) {
+            // The same scenes on a dedicated server (real network connection: packets are serialized)
+            try (TestDedicatedServerContext server = context.worldBuilder().setUseConsistentSettings(true)
+                    .createServer();
+                    TestDedicatedServerConnection connection = server.connect()) {
+                runScenes(new Shots(context, server, connection, checker, outputDir, report), report, scenes);
             }
-            recover(worldShots);
+        } else {
+            try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(true).create()) {
+                runScenes(new Shots(context, world.getServer(), world.getConnection(), checker, outputDir, report),
+                        report, scenes);
+            }
         }
 
         report.write(outputDir.resolve("report.txt"));
@@ -80,6 +86,14 @@ public class AE2ScreenshotClientGameTest implements FabricClientGameTest {
             throw new AssertionError("AE2 client game tests failed:\n" + report.failures()
                     + "\nsee " + outputDir.resolve("report.txt"));
         }
+    }
+
+    private static void runScenes(Shots worldShots, Report report, List<Scenes.Scene> scenes) {
+        runScene(worldShots, report, "world_load", () -> worldShots.prepareWorld());
+        for (var scene : scenes) {
+            runScene(worldShots, report, scene.name(), () -> scene.run(worldShots));
+        }
+        recover(worldShots);
     }
 
     private static void runScene(Shots shots, Report report, String name, Runnable scene) {

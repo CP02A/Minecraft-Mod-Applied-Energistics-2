@@ -9,6 +9,7 @@
     "data.ResourceConditionsImplMixin",
     "hooks.AbstractBoatMixin",
     "hooks.BeaconBlockEntityMixin",
+    "hooks.BuiltInRegistriesValidateMixin",
     "hooks.BlockEntityMixin",
     "hooks.ChunkMapMixin",
     "hooks.EntityFrictionMixin",
