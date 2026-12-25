@@ -1,8 +1,10 @@
 package appeng.fabric.shim;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.Lifecycle;
 import fuzs.forgeconfigapiport.fabric.api.v5.ConfigRegistry;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -56,13 +58,44 @@ public class FabricShimBackend implements ShimBackend {
     private static final Map<ResourceKey<?>, List<BakeCallback<?>>> DATAPACK_BAKE_CALLBACKS = new ConcurrentHashMap<>();
     private static final Map<ResourceKey<?>, Identifier> DATAPACK_DEFAULT_KEYS = new ConcurrentHashMap<>();
 
+    /**
+     * The shim's NeoForge registries (with whether they are synced), kept out of the root registry until the registry events have run: vanilla
+     * reports every root registry that is still empty when it validates them ("Registry ... was empty after loading"), and some of them never
+     * get entries on Fabric (e.g. entity data serializers). See {@link #registerFilledShimRegistries()}.
+     */
+    private static final Map<Registry<?>, Boolean> PENDING_SHIM_REGISTRIES = new LinkedHashMap<>();
+
     @Override
-    public <T> Registry<T> createRegistry(ResourceKey<Registry<T>> key, boolean sync) {
-        FabricRegistryBuilder<T, MappedRegistry<T>> builder = FabricRegistryBuilder.create(key);
-        if (sync) {
-            builder.attribute(RegistryAttribute.SYNCED);
-        }
-        return builder.buildAndRegister();
+    public synchronized <T> Registry<T> createRegistry(ResourceKey<Registry<T>> key, boolean sync) {
+        MappedRegistry<T> registry = new MappedRegistry<>(key, Lifecycle.stable());
+        PENDING_SHIM_REGISTRIES.put(registry, sync);
+        return registry;
+    }
+
+    /**
+     * {@return the shim's registries that aren't in the root registry yet} The registry events are fired for them too.
+     */
+    public static synchronized List<Registry<?>> pendingShimRegistries() {
+        return List.copyOf(PENDING_SHIM_REGISTRIES.keySet());
+    }
+
+    /**
+     * Adds the shim's registries that got entries from the registry events to the root registry (synced ones with Fabric's registry sync). Empty
+     * ones stay out: they have nothing to sync, and vanilla would report them as empty.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static synchronized void registerFilledShimRegistries() {
+        PENDING_SHIM_REGISTRIES.forEach((registry, sync) -> {
+            if (registry.keySet().isEmpty()) {
+                return;
+            }
+            FabricRegistryBuilder builder = FabricRegistryBuilder.from((MappedRegistry) registry);
+            if (sync) {
+                builder.attribute(RegistryAttribute.SYNCED);
+            }
+            builder.buildAndRegister();
+        });
+        PENDING_SHIM_REGISTRIES.clear();
     }
 
     @Override
